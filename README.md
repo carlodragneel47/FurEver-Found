@@ -109,6 +109,29 @@ also appears online.
 If you add or change environment variables later, redeploy (Deployments → ⋯ → Redeploy) for
 them to take effect.
 
+### Or deploy to Render
+
+[Render](https://render.com) runs the app as a normal Node.js server (`npm start`).
+
+1. Create an account at [render.com](https://render.com) by signing in with GitHub.
+2. **New → Web Service**, connect the repository, and set:
+   - **Language:** Node · **Branch:** `main`
+   - **Build Command:** `npm install` · **Start Command:** `npm start`
+3. Under **Environment Variables**, add `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_BUCKET`
+   and `MAIL_FROM`, plus `NODE_ENV` = `production` and `NODE_VERSION` = `22`.
+4. **Email.** Render's **free** plan blocks SMTP, so Gmail cannot send from it. Use
+   [Brevo](https://www.brevo.com) instead (free, 300 emails a day):
+   - Sign up, then **Senders, Domains & Dedicated IPs → Senders → Add a sender** with the
+     Gmail address in `MAIL_FROM`, and confirm it from the email Brevo sends.
+   - **SMTP & API → API Keys → Generate a new API key**, and add it on Render as
+     `BREVO_API_KEY`.
+
+   On a **paid** Render plan, the Gmail `SMTP_*` settings work as they do on Vercel instead.
+5. Click **Deploy Web Service**. Every later push to GitHub deploys automatically.
+
+The free plan sleeps after 15 minutes without visitors; the first visit after that takes about a
+minute to wake it up.
+
 ### Sample accounts
 
 Every sample account uses the password `furever123`. Their emails are already confirmed (the

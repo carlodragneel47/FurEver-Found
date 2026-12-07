@@ -28,6 +28,10 @@ module.exports = {
     // Gmail shows App Passwords in groups of four; the spaces are not part of it.
     pass: (env.SMTP_PASS || '').replace(/\s+/g, ''),
     from: (env.MAIL_FROM || '').trim() || (env.SMTP_USER ? `FurEver Found <${env.SMTP_USER.trim()}>` : ''),
+    // Brevo (brevo.com) API key. When set, emails are sent through Brevo's
+    // HTTPS API instead of SMTP: for hosts that block SMTP, such as Render's
+    // free plan. MAIL_FROM must then be a sender verified in Brevo.
+    brevoKey: (env.BREVO_API_KEY || '').trim(),
     // Tests set MAIL_OUTBOX=1 to keep emails in memory instead of sending them.
     outboxOnly: env.MAIL_OUTBOX === '1',
   },
