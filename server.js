@@ -12,7 +12,7 @@ const { assertConfigured } = require('./src/lib/supabase');
   }
   createApp({ serveStatic: true }).listen(config.port, () => {
     console.log(`Database: Supabase (${config.supabase.url})`);
-    console.log(`Ampon is running at http://localhost:${config.port}`);
+    console.log(`FurEver Found is running at http://localhost:${config.port}`);
   });
 })().catch((err) => {
   console.error('Failed to start:', err.message);

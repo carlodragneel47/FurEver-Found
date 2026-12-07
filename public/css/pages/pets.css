@@ -7,7 +7,7 @@
 .results-bar p { margin: 0; font-weight: 600; color: var(--ink-2); }
 .filter-toggle { display: none; }
 @media (max-width: 920px) {
-  .browse { grid-template-columns: 1fr; }
+  .browse { grid-template-columns: minmax(0, 1fr); }
   .filters { position: static; display: none; }
   .filters.open { display: block; }
   .filter-toggle { display: inline-flex; }
@@ -28,5 +28,5 @@
 .compat .no .ico { color: var(--danger); }
 .compat .unknown .ico { color: var(--faint); }
 .match-box { display: flex; gap: 20px; align-items: center; }
-@media (max-width: 900px) { .profile { grid-template-columns: 1fr; } .profile-media { position: static; } }
+@media (max-width: 900px) { .profile { grid-template-columns: minmax(0, 1fr); } .profile-media { position: static; } }
 @media (max-width: 480px) { .compat { gap: 8px; } .compat > div { padding: 14px 6px; } }

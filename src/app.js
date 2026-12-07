@@ -28,6 +28,7 @@ function createApp({ serveStatic = false } = {}) {
   app.get(['/dashboard', '/dashboard.html'], (req, res) => res.redirect(301, '/account/'));
   app.get('/admin.html', (req, res) => res.redirect(301, '/account/'));
 
+  app.use('/api/live', require('./routes/live.routes')); // before loadUser: no session needed
   app.use(loadUser);
   app.use('/api', api);
   app.use(pages);

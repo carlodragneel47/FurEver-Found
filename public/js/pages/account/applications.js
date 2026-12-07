@@ -5,6 +5,7 @@ import { initPortal } from '../../core/layout.js';
 import { fmtDate, LABELS, ageLabel } from '../../core/format.js';
 import { petMedia, appBadge, appTracker, scoreRing } from '../../core/components.js';
 import { toast, busy, errorBox, emptyState, confirmDialog } from '../../core/ui.js';
+import { onLiveChange } from '../../core/live.js';
 
 // My Applications: adoption requests the member sent to other members.
 const me = await initPortal({ active: 'applications', title: 'My Applications', subtitle: 'Track every adoption request you have sent' });
@@ -14,6 +15,7 @@ let filter = 'all';
 if (me) {
   $$('#filter input').forEach((r) => r.addEventListener('change', () => { filter = r.value; render(); }));
   load();
+  onLiveChange(load); // an owner approving or declining shows up straight away
 }
 
 async function load() {

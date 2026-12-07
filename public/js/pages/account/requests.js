@@ -6,6 +6,7 @@ import { initPortal, refreshRequestCount } from '../../core/layout.js';
 import { PREF_LABELS, fmtDate } from '../../core/format.js';
 import { petThumb, appBadge, statusBadge, scoreRing, avatar, appTracker } from '../../core/components.js';
 import { toast, busy, errorBox, emptyState, modal, confirmDialog, alertBox } from '../../core/ui.js';
+import { onLiveChange } from '../../core/live.js';
 
 const me = await initPortal({ active: 'requests', title: 'Adoption Requests', subtitle: 'Review who wants to adopt your pets and choose the right home' });
 let status = 'pending';
@@ -15,10 +16,12 @@ if (me) {
   $$('#status-filter input').forEach((r) => r.addEventListener('change', () => { status = r.value; load(); }));
   $('#q').addEventListener('input', render);
   load();
+  onLiveChange(() => load(true)); // new requests appear as soon as they are sent
 }
 
-async function load() {
-  $('#apps-table').innerHTML = '<div class="spinner" role="status" aria-label="Loading"></div>';
+// live: a real-time refresh, so the table stays in place until the new rows arrive.
+async function load(live = false) {
+  if (!live) $('#apps-table').innerHTML = '<div class="spinner" role="status" aria-label="Loading"></div>';
   try { apps = (await api('/applications/received?status=' + status)).applications; render(); }
   catch (e) { $('#apps-table').innerHTML = errorBox(e); }
 }
@@ -36,15 +39,15 @@ function render() {
     });
     return;
   }
-  table.innerHTML = `<table>
+  table.innerHTML = `<table class="table-cards">
     <thead><tr><th>Applicant</th><th>Pet</th><th class="num">Match</th><th>Received</th><th>Status</th><th class="num">Action</th></tr></thead>
     <tbody>${rows.map((a) => `<tr>
       <td><span class="cell-main">${avatar(a.applicant?.name || '?', 'avatar-sm')}<span>${esc(a.applicant?.name || 'Deleted account')}<span class="sub">${esc(a.address)}</span></span></span></td>
-      <td>${a.pet ? `<a class="cell-main" href="/account/pet?id=${a.pet.id}" style="min-width:150px">${petThumb(a.pet)}<span>${esc(a.pet.name)}</span></a>` : '<span class="muted">Removed</span>'}</td>
-      <td class="num">${a.matchScore != null ? `<b>${a.matchScore}%</b>` : '<span class="small muted">No quiz</span>'}</td>
-      <td style="white-space:nowrap">${esc(fmtDate(a.createdAt))}</td>
-      <td>${appBadge(a.status)}</td>
-      <td class="num"><button class="btn btn-soft btn-sm" data-review="${a.id}">${icon('eye')}Review</button></td>
+      <td data-label="Pet">${a.pet ? `<a class="cell-main" href="/account/pet?id=${a.pet.id}" style="min-width:150px">${petThumb(a.pet)}<span>${esc(a.pet.name)}</span></a>` : '<span class="muted">Removed</span>'}</td>
+      <td class="num" data-label="Match">${a.matchScore != null ? `<b>${a.matchScore}%</b>` : '<span class="small muted">No quiz</span>'}</td>
+      <td style="white-space:nowrap" data-label="Received">${esc(fmtDate(a.createdAt))}</td>
+      <td data-label="Status">${appBadge(a.status)}</td>
+      <td class="num cell-actions"><button class="btn btn-soft btn-sm" data-review="${a.id}">${icon('eye')}Review</button></td>
     </tr>`).join('')}</tbody></table>`;
   $$('[data-review]', table).forEach((b) => b.addEventListener('click', () => review(apps.find((a) => a.id === Number(b.dataset.review)))));
 }

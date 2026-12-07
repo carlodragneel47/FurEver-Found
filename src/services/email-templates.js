@@ -18,7 +18,7 @@ function layout({ preheader, heading, intro, code, after }) {
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fbfbf5;border:1px solid #e7e2cd;border-radius:20px;overflow:hidden;">
       <tr><td style="background:#504c41;padding:22px 32px;">
-        <span style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;color:#f7d327;">Ampon</span>
+        <span style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;color:#f7d327;">FurEver Found</span>
         <span style="font-family:${font};font-size:12px;color:#e8e3cc;padding-left:8px;">Pet Adoption Community</span>
       </td></tr>
       <tr><td style="padding:32px 32px 8px;font-family:${font};color:#504c41;">
@@ -32,7 +32,7 @@ function layout({ preheader, heading, intro, code, after }) {
         ${after}
       </td></tr>
     </table>
-    <p style="margin:18px 0 0;font-family:${font};font-size:12px;color:#a39d88;">Ampon, a community pet adoption platform for Santa Maria, Bulacan.</p>
+    <p style="margin:18px 0 0;font-family:${font};font-size:12px;color:#a39d88;">FurEver Found, a community pet adoption platform for Santa Maria, Bulacan.</p>
   </td></tr>
 </table>
 </body></html>`;
@@ -42,36 +42,36 @@ const expiry = () => `This code expires in ${config.codes.minutes} minutes and c
 
 function verifyEmail({ name, code }) {
   return {
-    subject: 'Confirm your email for Ampon',
+    subject: 'Confirm your email for FurEver Found',
     preview: `Code: ${code}`,
     text: [
       `Hi ${firstName(name)},`,
       '',
-      'Welcome to Ampon! Enter this code to confirm your email address and finish creating your account:',
+      'Welcome to FurEver Found! Enter this code to confirm your email address and finish creating your account:',
       '',
       `    ${spaced(code)}`,
       '',
       expiry(),
-      'If you did not sign up for Ampon, you can ignore this email; no account will be activated.',
+      'If you did not sign up for FurEver Found, you can ignore this email; no account will be activated.',
     ].join('\n'),
     html: layout({
-      preheader: `Your Ampon confirmation code is ${code}`,
+      preheader: `Your FurEver Found confirmation code is ${code}`,
       heading: 'Confirm your email',
-      intro: `Hi ${esc(firstName(name))}, welcome to Ampon! Enter this code to confirm your email address and finish creating your account.`,
+      intro: `Hi ${esc(firstName(name))}, welcome to FurEver Found! Enter this code to confirm your email address and finish creating your account.`,
       code,
-      after: `${expiry()}<br>If you did not sign up for Ampon, you can ignore this email; no account will be activated.`,
+      after: `${expiry()}<br>If you did not sign up for FurEver Found, you can ignore this email; no account will be activated.`,
     }),
   };
 }
 
 function resetPassword({ name, code }) {
   return {
-    subject: 'Reset your Ampon password',
+    subject: 'Reset your FurEver Found password',
     preview: `Code: ${code}`,
     text: [
       `Hi ${firstName(name)},`,
       '',
-      'We received a request to reset the password of your Ampon account. Enter this code to choose a new password:',
+      'We received a request to reset the password of your FurEver Found account. Enter this code to choose a new password:',
       '',
       `    ${spaced(code)}`,
       '',
@@ -79,9 +79,9 @@ function resetPassword({ name, code }) {
       'If you did not ask to reset your password, ignore this email. Your password stays the same.',
     ].join('\n'),
     html: layout({
-      preheader: `Your Ampon password reset code is ${code}`,
+      preheader: `Your FurEver Found password reset code is ${code}`,
       heading: 'Reset your password',
-      intro: `Hi ${esc(firstName(name))}, we received a request to reset the password of your Ampon account. Enter this code to choose a new password.`,
+      intro: `Hi ${esc(firstName(name))}, we received a request to reset the password of your FurEver Found account. Enter this code to choose a new password.`,
       code,
       after: `${expiry()}<br>If you did not ask to reset your password, ignore this email. Your password stays the same.`,
     }),

@@ -1,5 +1,5 @@
 {
-  "name": "ampon-pet-adoption",
+  "name": "furever-found-pet-adoption",
   "version": "1.0.0",
   "description": "Web-Based Pet Adoption System with Rule-Based Matching",
   "main": "server.js",
@@ -9,6 +9,7 @@
     "dev": "node --watch --env-file-if-exists=.env server.js",
     "seed": "node --env-file-if-exists=.env scripts/seed.js",
     "reset-data": "node --env-file-if-exists=.env scripts/reset.js",
+    "clear-data": "node --env-file-if-exists=.env scripts/reset.js --empty",
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1 tests/*.test.js"
   },
   "engines": {

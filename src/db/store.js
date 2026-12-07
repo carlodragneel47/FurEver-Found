@@ -132,10 +132,18 @@ async function count(table, where = {}) {
   return n;
 }
 
+// The highest id among the rows matching `where`, or 0 when there are none.
+async function lastId(table, where = {}) {
+  assertTable(table);
+  if (matchesNothing(where)) return 0;
+  const rows = check(table, await filter(db(table).select('id'), table, where).order('id', { ascending: false }).limit(1));
+  return rows[0]?.id ?? 0;
+}
+
 // Deletes every row of a table (used by the reset script only).
 async function clear(table) {
   assertTable(table);
   check(table, await db(table).delete().not('id', 'is', null));
 }
 
-module.exports = { list, get, insert, update, remove, removeWhere, count, clear };
+module.exports = { list, get, insert, update, remove, removeWhere, count, lastId, clear };

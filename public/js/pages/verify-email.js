@@ -17,7 +17,7 @@ const emailInput = form.elements.email;
 const codeInput = form.elements.code;
 // The address comes in the link from sign up / log in; it is kept for this tab
 // only (sessionStorage) so a page refresh does not lose it.
-const KEY = 'ampon-verify-email';
+const KEY = 'furever-verify-email';
 const fromLink = (param('email') || '').trim().toLowerCase();
 const knownEmail = fromLink || sessionStorage.getItem(KEY) || '';
 if (knownEmail) sessionStorage.setItem(KEY, knownEmail);

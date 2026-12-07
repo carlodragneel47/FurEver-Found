@@ -16,8 +16,8 @@
 .match-card h3 { font-size: 1.3rem; margin: 4px 0 2px; }
 .match-card h3 a { color: inherit; }
 .match-card h3 a:hover { color: var(--primary); }
-@media (max-width: 980px) { .match-layout { grid-template-columns: 1fr; } .quiz { position: static; max-height: none; overflow: visible; } }
-@media (max-width: 620px) { .match-card { grid-template-columns: 1fr; } .match-card .pet-media { min-height: 0; aspect-ratio: 16 / 10; } .match-card .body { padding: 4px; } }
+@media (max-width: 980px) { .match-layout { grid-template-columns: minmax(0, 1fr); } .quiz { position: static; max-height: none; overflow: visible; } }
+@media (max-width: 620px) { .match-card { grid-template-columns: minmax(0, 1fr); } .match-card .pet-media { min-height: 0; aspect-ratio: 16 / 10; } .match-card .body { padding: 4px; } }
 
 /* rules page */
 .rule-types .ico { width: 54px; height: 54px; border-radius: 18px; margin-bottom: 16px; }

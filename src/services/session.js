@@ -8,8 +8,8 @@
 const { admin, freshClient } = require('../lib/supabase');
 const config = require('../config');
 
-const ACCESS_COOKIE = 'ampon_at';
-const REFRESH_COOKIE = 'ampon_rt';
+const ACCESS_COOKIE = 'furever_at';
+const REFRESH_COOKIE = 'furever_rt';
 
 const cookieOptions = () => ({
   httpOnly: true,

@@ -29,5 +29,5 @@ body.auth main { display: grid; place-items: center; padding: 20px 0 40px; }
 .step-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--primary-soft); box-shadow: inset 0 0 0 1px rgba(208, 168, 35, .45); font-size: .88rem; }
 .step-note b { overflow-wrap: anywhere; }
 .auth-alt a { font-weight: 600; }
-@media (max-width: 880px) { .auth-card { grid-template-columns: 1fr; max-width: 520px; } .auth-visual { min-height: 220px; } .auth-visual ul { display: none; } .auth-form { padding: 34px 22px 26px; } }
+@media (max-width: 880px) { .auth-card { grid-template-columns: minmax(0, 1fr); max-width: 520px; } .auth-visual { min-height: 220px; } .auth-visual ul { display: none; } .auth-form { padding: 34px 22px 26px; } }
 @media (max-width: 480px) { .auth-card { border-radius: 28px; padding: 10px; } .auth-visual { padding: 24px; } }

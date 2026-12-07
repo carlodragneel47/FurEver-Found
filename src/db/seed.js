@@ -18,7 +18,7 @@ async function seed() {
     users[m.email] = await createAccount({
       name: m.name, email: m.email, password: SAMPLE_PASSWORD,
       phone: m.phone, address: m.address, preferences: m.preferences, createdAt: daysAgo(m.days),
-      emailConfirmed: true, // sample accounts (@ampon.local) cannot receive email
+      emailConfirmed: true, // sample accounts (@furever.local) cannot receive email
     });
   }
 

@@ -13,4 +13,17 @@ async function logActivity(req, action, details = '') {
   }
 }
 
-module.exports = { logActivity };
+// The logged actions that change what other members see: pets posted, edited,
+// adopted, hidden or removed, and adoption requests sent or decided. Views,
+// searches and log ins are left out, so they never trigger a refresh.
+const DATA_CHANGES = [
+  'pet_create', 'pet_update', 'pet_delete', 'pet_hidden',
+  'application_submit', 'application_withdraw', 'application_approve', 'application_reject', 'application_reopen',
+  'register', 'account_delete',
+];
+
+// A number that grows every time one of DATA_CHANGES happens (the id of the
+// newest such log record). Open pages poll it to refresh in real time.
+const lastChange = () => store.lastId('logs', { action: DATA_CHANGES });
+
+module.exports = { logActivity, lastChange };

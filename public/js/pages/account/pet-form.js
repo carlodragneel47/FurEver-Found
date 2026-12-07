@@ -4,6 +4,7 @@ import { api } from '../../core/api.js';
 import { icon } from '../../core/icons.js';
 import { TEMPERAMENTS, cap } from '../../core/format.js';
 import { checkForm } from '../../core/validate.js';
+import { barangayPicker } from '../../core/barangay-picker.js';
 import { modal, toast, busy, errorBox } from '../../core/ui.js';
 
 const BOOL_FIELDS = ['needsYard', 'specialNeeds', 'vaccinated', 'dewormed', 'neutered'];
@@ -35,6 +36,10 @@ async function shrinkPhoto(file) {
 }
 const opt = (pairs, current) => pairs.map(([v, t]) => `<option value="${v}" ${String(current) === v ? 'selected' : ''}>${t}</option>`).join('');
 const sw = (name, text, on) => `<label class="switch"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span class="track"></span>${text}</label>`;
+// A switch in a small card with an icon, a title and a hint (the health checks).
+const tile = (name, ic, title, hint, on) => `<label class="switch toggle-tile">
+  <span class="tile-top"><span class="ico ico-sm">${icon(ic)}</span><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span class="track"></span></span>
+  <b>${title}</b><span class="tile-hint">${hint}</span></label>`;
 
 const DEFAULTS = { species: 'dog', sex: 'male', ageMonths: 12, size: 'medium', energy: 'moderate', aloneTolerance: 'medium', training: 'none', goodWithKids: 'unknown', goodWithDogs: 'unknown', goodWithCats: 'unknown', healthStatus: 'healthy', temperament: [] };
 
@@ -83,7 +88,13 @@ export function openPetForm(pet, onSaved, me = null) {
       <div class="form-grid">
         <div class="field"><label for="f-health">Health status</label><select id="f-health" name="healthStatus">${opt([['healthy', 'Healthy'], ['recovering', 'Recovering'], ['under_treatment', 'Under treatment']], d.healthStatus)}</select></div>
         ${pet ? `<div class="field"><label for="f-status">Listing status</label><select id="f-status" name="status">${opt([['available', 'Available for adoption'], ['adopted', 'Adopted (found a home)']], d.status)}</select></div>` : '<div></div>'}
-        <div class="field full row" style="gap:24px">${sw('vaccinated', 'Vaccinated', d.vaccinated)}${sw('dewormed', 'Dewormed', d.dewormed)}${sw('neutered', 'Spayed or neutered', d.neutered)}</div>
+        <div class="field full"><span class="label">Health checks <span class="faint">(turn on what is true)</span></span>
+          <div class="toggle-tiles">
+            ${tile('vaccinated', 'syringe', 'Vaccinated', 'Has had the shots for its age', d.vaccinated)}
+            ${tile('dewormed', 'pill', 'Dewormed', 'Treated for worms recently', d.dewormed)}
+            ${tile('neutered', 'shield-check', 'Spayed or neutered', 'Cannot have a litter', d.neutered)}
+          </div>
+        </div>
       </div></div>
 
       ${pet ? '' : `<div class="form-section">
@@ -94,6 +105,7 @@ export function openPetForm(pet, onSaved, me = null) {
   });
 
   const form = $('#pet-form', dlg);
+  barangayPicker($('#f-loc', dlg), { suffix: ', Santa Maria' }); // barangay and town only
   $('#f-photo', dlg).addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) $('#photo-preview', dlg).innerHTML = `<img src="${URL.createObjectURL(file)}" alt="">`;

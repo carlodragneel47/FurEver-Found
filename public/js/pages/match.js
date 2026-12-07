@@ -10,7 +10,7 @@ import { busy, errorBox, emptyState } from '../core/ui.js';
 const form = $('#quiz');
 const results = $('#results');
 const DEFAULTS = { species: 'any', size: 'any', age: 'any', homeType: 'house_no_yard', hasChildren: 'false', otherPets: 'none', activity: 'moderate', hoursAlone: 'medium', experience: 'some', specialNeedsOk: 'false' };
-const GUEST_KEY = 'ampon-match-prefs';
+const GUEST_KEY = 'furever-match-prefs';
 
 // Build the pill radio groups from data attributes: value:icon:label|...
 $$('.chips', form).forEach((g) => {

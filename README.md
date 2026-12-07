@@ -1,10 +1,10 @@
-﻿# Ampon: Web-Based Pet Adoption System with Rule-Based Matching
+﻿# FurEver Found: Web-Based Pet Adoption System with Rule-Based Matching
 
 Thesis system for *"A Web-Based Pet Adoption System with Rule-Based Matching"*
 (BSIT, PUP Santa Maria Bulacan Campus). Built with **HTML, CSS, JavaScript, Express.js and
 Supabase** (PostgreSQL database, Auth and Storage), hosted on **Vercel**.
 
-Ampon is a community platform: **every member can adopt, and every member can post pets** that
+FurEver Found is a community platform: **every member can adopt, and every member can post pets** that
 need a new home. Whoever posts a pet reviews the adoption requests for it and chooses the adopter.
 There are no administrator accounts.
 
@@ -20,7 +20,7 @@ There are no administrator accounts.
 ## 1. Set up Supabase (once)
 
 1. Create a free account at [supabase.com](https://supabase.com) and click **New project**.
-   Pick a name (e.g. `ampon`), set a database password and choose the region closest to you.
+   Pick a name (e.g. `furever-found`), set a database password and choose the region closest to you.
 2. When the project is ready, open **SQL Editor → New query**, paste the whole of
    [database/schema.sql](database/schema.sql) and click **Run**. This creates the tables and the
    `pet-photos` storage bucket.
@@ -49,18 +49,18 @@ password** emails a code too. The codes are sent by the API over SMTP:
 
 **Gmail** (free, up to about 500 emails a day, fine for a thesis demo):
 
-1. Use a Gmail account for the site (a new one such as `ampon.adoptions@gmail.com` is best).
+1. Use a Gmail account for the site (a new one such as `fureverfound.adoptions@gmail.com` is best).
 2. Turn on **2-Step Verification**: Google Account → Security.
 3. Create an **App Password**: [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords),
-   name it "Ampon". Google shows a 16-letter password once.
+   name it "FurEver Found". Google shows a 16-letter password once.
 4. Put these in `.env` (and later in Vercel):
 
    ```
    SMTP_HOST=smtp.gmail.com
    SMTP_PORT=465
-   SMTP_USER=ampon.adoptions@gmail.com
+   SMTP_USER=fureverfound.adoptions@gmail.com
    SMTP_PASS=abcd efgh ijkl mnop
-   MAIL_FROM=Ampon <ampon.adoptions@gmail.com>
+   MAIL_FROM=FurEver Found <fureverfound.adoptions@gmail.com>
    ```
 
 Any other SMTP provider works the same way, for example **Brevo** (`smtp-relay.brevo.com`, port
@@ -111,13 +111,13 @@ them to take effect.
 
 ### Sample accounts
 
-Every sample account uses the password `ampon123`. Their emails are already confirmed (the
-`@ampon.local` and `example.com` addresses cannot receive email).
+Every sample account uses the password `furever123`. Their emails are already confirmed (the
+`@furever.local` and `example.com` addresses cannot receive email).
 
 | Account | What it shows |
 |---|---|
-| `juan@ampon.local` | Both sides: Juan applied for Bantay, and Maria applied for Juan's cat Tisoy |
-| `liza@ampon.local` | A community rescuer with eight listings, a request waiting and one completed adoption |
+| `juan@furever.local` | Both sides: Juan applied for Bantay, and Maria applied for Juan's cat Tisoy |
+| `liza@furever.local` | A community rescuer with eight listings, a request waiting and one completed adoption |
 | `maria.santos@example.com`, `paolo.reyes@example.com`, `andrea.villanueva@example.com`, `miguel.garcia@example.com` | Other members with listings and applications |
 
 **The Vercel site is public**, so change these passwords (or run `npm run reset-data` and delete
@@ -134,6 +134,7 @@ under **Authentication → Users**.
 | `npm run seed` | Load the sample data into an empty database |
 | `npm test` | End-to-end test of every feature against your Supabase project. It uses temporary accounts and pets, then deletes them, so the sample data is untouched |
 | `npm run reset-data` | Delete **everything** (all accounts, pets, applications, reports, email codes, logs and uploaded photos) and reload the sample data |
+| `npm run clear-data` | Delete **everything** like `reset-data`, but leave the database empty (no sample accounts or pets) |
 
 ## Website and dashboard
 
@@ -189,6 +190,13 @@ Table Editor; to restore the listing, clear its `hidden_at` value in the `pets` 
 | 2. Rule-based matching | **Find a Match** questionnaire → [src/services/rules-engine.js](src/services/rules-engine.js). Eligibility rules (E1 to E6) exclude unsuitable pets; compatibility rules (C1 to C12) add or subtract points from a base score of 50. Every result lists the rules that fired, and a member's own listings are never recommended to them. All rules are shown on the **How It Works** page. |
 | 3. Streamlined applications | Members apply from a pet's profile; the rule-based score is attached to the application. The owner reviews it under **Adoption Requests** (with the applicant's questionnaire answers) and approves or declines; the applicant follows progress under **My Applications**. |
 | 4. Tracking pet status and health | Every listing has a status (available or adopted) and a **health checklist** from rules H1 to H5 (healthy, vaccinated, dewormed, spayed or neutered, behaviour with children known), shown to adopters as "4/5" with each check listed. |
+
+**Real-time updates**: open pages refresh their data on their own when a pet is posted, edited,
+adopted or removed, or an adoption request is sent, withdrawn, approved or declined. For example,
+an owner's **Adoption Requests** list shows a new request a few seconds after it is sent, without
+reloading the page. Each open page checks `GET /api/live` every 4 seconds (paused while the tab
+is hidden) and reloads only when something changed; an update waits while a dialog is open, so
+nothing being typed is lost. See [public/js/core/live.js](public/js/core/live.js).
 
 **System log records** (Chapter 3, Research Instrument): log ins, registrations, profile views,
 searches and filters, matching runs, listings, applications, decisions and reports are recorded
@@ -252,7 +260,7 @@ Export to CSV**).
 ├── database/
 │   ├── schema.sql            PostgreSQL schema (run once in the Supabase SQL Editor)
 │   └── upgrade-from-v1.sql   Clears the old shelter/admin tables before running schema.sql
-├── scripts/                  seed.js (npm run seed), reset.js (npm run reset-data)
+├── scripts/                  seed.js (npm run seed), reset.js (npm run reset-data / clear-data)
 └── tests/api.test.js         End-to-end feature test (npm test)
 ```
 

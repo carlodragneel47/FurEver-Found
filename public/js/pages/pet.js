@@ -8,6 +8,7 @@ import { wirePersonFields, checkForm } from '../core/validate.js';
 import { LABELS, ageLabel, cap, fmtDate, timeAgo } from '../core/format.js';
 import { petMedia, scoreRing, reasonsList, checkItem, avatar, healthBadge } from '../core/components.js';
 import { toast, busy, errorBox, emptyState, alertBox, modal, confirmDialog } from '../core/ui.js';
+import { onLiveChange } from '../core/live.js';
 
 const page = $('#page');
 const me = await initPage('pets', { title: 'Pet Profile' });
@@ -17,16 +18,18 @@ const notFound = (msg) => {
   page.innerHTML = `<div class="card" style="max-width:560px;margin:40px auto">${emptyState({ ic: 'paw-print', title: msg, text: 'The pet may have been adopted or the listing removed.', action: `<a class="btn btn-primary" href="${links.pets()}">Browse pets</a>` })}</div>`;
 };
 
-async function load() {
+// live: a real-time refresh of the open page, so it does not count as a view.
+async function load(live = false) {
   if (!id) return notFound('No pet selected');
-  try { render(await api('/pets/' + encodeURIComponent(id))); }
+  try { render(await api('/pets/' + encodeURIComponent(id) + (live === true ? '?silent=1' : ''))); }
   catch (e) { notFound(e.status === 404 ? 'Pet not found' : e.message); }
 }
 await load();
+if (id) onLiveChange(() => load(true));
 
 function render(data) {
   const { pet, owner, healthChecklist, match, ageGroup } = data;
-  document.title = `${pet.name} | Ampon`;
+  document.title = `${pet.name} | FurEver Found`;
   const compat = (title, v, ic) => `<div class="${v}"><span class="ico ico-sm">${icon(ic)}</span>${title}<b>${esc(LABELS.yesNo[v])}</b></div>`;
   const fact = (ic, dt, dd) => `<div><span class="ico ico-sm">${icon(ic)}</span><div><dt>${dt}</dt><dd>${dd}</dd></div></div>`;
   const temperament = (pet.temperament || []).map((t) => `<span class="tag">${esc(cap(t))}</span>`).join('') || '<span class="muted small">Not described yet</span>';
@@ -49,7 +52,7 @@ function render(data) {
             <span>${icon('cake')}${esc(ageLabel(pet.ageMonths))} (${esc(LABELS.ageGroup[ageGroup])})</span>
           </div>
         </div>
-        <div id="action">${pet.isMine ? ownerActions(pet, data.pendingRequests) : actionBlock(pet, data.myApplication, data.ownerContact)}</div>
+        <div id="action">${pet.isMine ? ownerActions(pet, data.pendingRequests, data.approvedAdopter) : actionBlock(pet, data.myApplication, data.ownerContact)}</div>
         ${pet.description ? `<p class="lead" style="margin:0;white-space:pre-line">${esc(pet.description)}</p>` : ''}
         <dl class="kv">
           ${fact('ruler', 'Size', esc(LABELS.size[pet.size]))}
@@ -70,7 +73,7 @@ function render(data) {
           <p class="small muted" style="margin:16px 0 0">Ask the owner for vet records when you meet. <a href="${links.rules()}">About the checklist</a></p>
         </div>
         ${!pet.isMine && me ? `<p class="small" style="margin:0">${data.reported
-    ? `<span class="muted">${icon('flag')} You reported this listing. Thank you for keeping Ampon safe.</span>`
+    ? `<span class="muted">${icon('flag')} You reported this listing. Thank you for keeping FurEver Found safe.</span>`
     : `<button type="button" class="link-btn muted" id="report-btn">${icon('flag')}Report this listing</button>`}</p>` : ''}
       </div>
     </div>`;
@@ -79,6 +82,7 @@ function render(data) {
   $('#report-btn')?.addEventListener('click', () => openReport(pet));
   $('#edit-btn')?.addEventListener('click', () => import('./account/pet-form.js').then(({ openPetForm }) => openPetForm(pet, load, me)));
   $('#adopted-btn')?.addEventListener('click', () => markAdopted(pet));
+  $('#relist-btn')?.addEventListener('click', () => relist(pet));
   $('#remove-btn')?.addEventListener('click', () => removeListing(pet));
 }
 
@@ -94,7 +98,20 @@ function ownerBlock(owner, pet) {
   </div>`;
 }
 
-function ownerActions(pet, pending) {
+function ownerActions(pet, pending, approvedAdopter) {
+  // An adopted pet's listing is locked (the server refuses edits too).
+  if (pet.status === 'adopted') {
+    const how = approvedAdopter
+      ? `You approved an adopter, so this listing is locked and can no longer be edited. To change that decision, open <a href="${links.requests()}">Adoption Requests</a> and choose the Approved filter.`
+      : 'You marked this pet as adopted, so the listing is locked and can no longer be edited. If that was a mistake, you can list the pet again.';
+    return `<div class="card card-pad stack-sm">
+      ${alertBox('success', `<b>${esc(pet.name)} found a home.</b> ${how}`, 'lock')}
+      <div class="row" style="gap:10px">
+        ${approvedAdopter ? '' : `<button type="button" class="btn btn-soft btn-sm" id="relist-btn">${icon('undo-2')}List again</button>`}
+        <button type="button" class="btn btn-danger btn-sm" id="remove-btn">${icon('trash-2')}Remove</button>
+      </div>
+    </div>`;
+  }
   const requests = pending
     ? `<a class="btn btn-primary btn-block" href="${links.requests()}">${icon('inbox')}Review ${pending} adoption request${pending === 1 ? '' : 's'}</a>`
     : `<p class="small muted" style="margin:0">No adoption requests waiting. Listed ${esc(timeAgo(pet.createdAt).toLowerCase())}, viewed ${pet.views || 0} times.</p>`;
@@ -212,9 +229,16 @@ function openReport(pet) {
 }
 
 async function markAdopted(pet) {
-  const ok = await confirmDialog({ title: `Did ${pet.name} find a home?`, text: 'Use this if the pet was adopted outside Ampon. Any requests still waiting will be closed.', confirmLabel: 'Mark as adopted', tone: 'success', ic: 'heart-handshake' });
+  const ok = await confirmDialog({ title: `Did ${pet.name} find a home?`, text: 'Use this if the pet was adopted outside FurEver Found. Any requests still waiting will be closed.', confirmLabel: 'Mark as adopted', tone: 'success', ic: 'heart-handshake' });
   if (!ok) return;
   try { await api('/pets/' + pet.id, { method: 'PUT', body: { status: 'adopted' } }); toast(`${pet.name} is marked as adopted`); await load(); }
+  catch (e) { toast(e.message, 'error'); }
+}
+
+async function relist(pet) {
+  const ok = await confirmDialog({ title: `List ${pet.name} again?`, text: `${pet.name} will be available for adoption again and can be edited.`, confirmLabel: 'List again', ic: 'undo-2' });
+  if (!ok) return;
+  try { await api('/pets/' + pet.id, { method: 'PUT', body: { status: 'available' } }); toast(`${pet.name} is available for adoption again`); await load(); }
   catch (e) { toast(e.message, 'error'); }
 }
 

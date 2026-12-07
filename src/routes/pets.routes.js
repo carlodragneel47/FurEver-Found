@@ -54,12 +54,14 @@ router.get('/', asyncHandler(async (req, res) => {
   if (req.query.mine) {
     if (!me) throw new HttpError(401, 'Please log in first');
     const pets = await store.list('pets', { ownerId: me });
-    const pending = await store.list('applications', { petId: pets.map((p) => p.id), status: 'pending' });
+    const apps = await store.list('applications', { petId: pets.map((p) => p.id), status: ['pending', 'approved'] });
     res.json({
       pets: pets.sort((a, b) => b.id - a.id).map((p) => ({
         ...listings.forViewer(p, me),
         healthChecklist: rules.healthChecklist(p),
-        pendingRequests: pending.filter((a) => a.petId === p.id).length,
+        pendingRequests: apps.filter((a) => a.petId === p.id && a.status === 'pending').length,
+        // Adopted through an approved request: undone in Adoption Requests, not relisted.
+        approvedAdopter: apps.some((a) => a.petId === p.id && a.status === 'approved'),
       })),
     });
     return;
@@ -69,7 +71,8 @@ router.get('/', asyncHandler(async (req, res) => {
   const filters = { q: req.query.q, species: req.query.species, size: req.query.size, age: req.query.age, sex: req.query.sex, kids: req.query.kids };
   const pets = applyFilters(await store.list('pets', { status, hiddenAt: null }), filters);
   const used = Object.entries(filters).filter(([, v]) => v && v !== 'any');
-  if (used.length) await logActivity(req, 'pet_search', used.map(([k, v]) => `${k}=${v}`).join(', '));
+  // ?silent=1: a live refresh of an open page, not a new search.
+  if (used.length && !req.query.silent) await logActivity(req, 'pet_search', used.map(([k, v]) => `${k}=${v}`).join(', '));
   res.json({ pets: pets.sort((a, b) => b.id - a.id).map((p) => listings.forViewer(p, me)) });
 }));
 
@@ -77,7 +80,8 @@ router.get('/:id', asyncHandler(async (req, res) => {
   const pet = await findPet(req);
   const me = req.user?.id;
   const isMine = pet.ownerId === me;
-  if (!isMine) {
+  // ?silent=1: a live refresh of a page already open, so not a new view.
+  if (!isMine && !req.query.silent) {
     await store.update('pets', pet.id, { views: (pet.views || 0) + 1 });
     await logActivity(req, 'pet_view', ref(pet));
   }
@@ -89,6 +93,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
   };
   if (isMine) {
     out.pendingRequests = (await store.list('applications', { petId: pet.id, status: 'pending' })).length;
+    out.approvedAdopter = pet.status === 'adopted' && (await hasApprovedAdopter(pet.id));
   } else if (me) {
     const prefs = req.profile.preferences;
     if (prefs) out.match = rules.evaluatePet(rules.normalizePreferences(prefs), { ...pet, status: 'available' });
@@ -120,16 +125,26 @@ router.post('/', requireAuth, uploadPetPhoto, asyncHandler(async (req, res) => {
 
 router.put('/:id', requireAuth, uploadPetPhoto, asyncHandler(async (req, res) => {
   const existing = await findOwnPet(req);
-  const data = parsePetInput(req.body, existing);
 
+  // An adopted pet's listing is the record of the adoption, so it is locked.
+  // The one change allowed is listing it again when it was marked adopted
+  // outside the site by mistake; an adoption approved here is undone in
+  // Adoption Requests instead (assertNoApprovedAdopter).
+  if (existing.status === 'adopted') {
+    if (req.body.status !== 'available') {
+      throw new HttpError(400, `${existing.name} has been adopted, so this listing can no longer be edited.`);
+    }
+    await assertNoApprovedAdopter(existing);
+    const pet = await store.update('pets', existing.id, { status: 'available', updatedAt: now() });
+    await logActivity(req, 'pet_update', `${ref(pet)}: status adopted → available`);
+    return res.json({ pet: listings.forViewer(pet, req.user.id) });
+  }
+
+  const data = parsePetInput(req.body, existing);
   let status = existing.status;
   if (req.body.status !== undefined && req.body.status !== existing.status) {
     if (!ENUMS.status.includes(req.body.status)) throw new HttpError(400, 'Invalid value for status');
     status = req.body.status;
-    if (status === 'available') {
-      const approved = await store.list('applications', { petId: existing.id, status: 'approved' });
-      if (approved.length) throw new HttpError(400, `You approved an adopter for ${existing.name}. Undo that approval in Adoption Requests to list ${existing.name} again.`);
-    }
   }
 
   const replacePhoto = Boolean(req.file) || toBool(req.body.removePhoto);
@@ -149,6 +164,16 @@ router.put('/:id', requireAuth, uploadPetPhoto, asyncHandler(async (req, res) =>
   await logActivity(req, 'pet_update', `${ref(pet)}: ${changes}`);
   res.json({ pet: listings.forViewer(pet, req.user.id) });
 }));
+
+async function hasApprovedAdopter(petId) {
+  return (await store.count('applications', { petId, status: 'approved' })) > 0;
+}
+
+async function assertNoApprovedAdopter(pet) {
+  if (await hasApprovedAdopter(pet.id)) {
+    throw new HttpError(400, `You approved an adopter for ${pet.name}. Undo that approval in Adoption Requests to list ${pet.name} again.`);
+  }
+}
 
 router.delete('/:id', requireAuth, asyncHandler(async (req, res) => {
   const pet = await findOwnPet(req);

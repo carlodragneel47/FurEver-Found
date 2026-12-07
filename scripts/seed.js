@@ -5,7 +5,7 @@ const { SAMPLE_PASSWORD } = require('../src/db/seed-data');
 
 seed()
   .then((loaded) => console.log(loaded
-    ? `Sample data loaded. Log in as juan@ampon.local or liza@ampon.local (password: ${SAMPLE_PASSWORD}).`
+    ? `Sample data loaded. Log in as juan@furever.local or liza@furever.local (password: ${SAMPLE_PASSWORD}).`
     : 'The database already has accounts, so nothing was loaded. Use "npm run reset-data" to start over.'))
   .catch((err) => {
     console.error('Seeding failed:', err.message);

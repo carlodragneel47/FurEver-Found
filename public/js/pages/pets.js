@@ -6,6 +6,7 @@ import { links } from '../core/links.js';
 import { petCard } from '../core/components.js';
 import { skeletonCards, emptyState, errorBox } from '../core/ui.js';
 import { plural } from '../core/format.js';
+import { onLiveChange } from '../core/live.js';
 
 const form = $('#filters');
 const results = $('#results');
@@ -35,12 +36,14 @@ toggle.addEventListener('click', () => {
 
 let timer;
 let seq = 0; // ignore responses that arrive after a newer request
-async function load() {
+// live: a real-time refresh (new or adopted pets), not a new search.
+async function load(live = false) {
   const mine = ++seq;
   const qs = new URLSearchParams();
   for (const [k, v] of new FormData(form)) if (v && v !== 'any') qs.set(k, v);
   history.replaceState(null, '', links.pets(qs.toString() ? '?' + qs : ''));
   qs.set('status', 'available');
+  if (live === true) qs.set('silent', '1');
   results.setAttribute('aria-busy', 'true');
   try {
     const { pets } = await api('/pets?' + qs);
@@ -61,3 +64,4 @@ form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(l
 form.addEventListener('reset', () => setTimeout(load, 0));
 form.addEventListener('submit', (e) => { e.preventDefault(); load(); });
 load();
+onLiveChange(() => load(true));

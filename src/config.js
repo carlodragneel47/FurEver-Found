@@ -27,7 +27,7 @@ module.exports = {
     user: (env.SMTP_USER || '').trim(),
     // Gmail shows App Passwords in groups of four; the spaces are not part of it.
     pass: (env.SMTP_PASS || '').replace(/\s+/g, ''),
-    from: (env.MAIL_FROM || '').trim() || (env.SMTP_USER ? `Ampon <${env.SMTP_USER.trim()}>` : ''),
+    from: (env.MAIL_FROM || '').trim() || (env.SMTP_USER ? `FurEver Found <${env.SMTP_USER.trim()}>` : ''),
     // Tests set MAIL_OUTBOX=1 to keep emails in memory instead of sending them.
     outboxOnly: env.MAIL_OUTBOX === '1',
   },

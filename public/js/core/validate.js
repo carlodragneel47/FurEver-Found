@@ -1,6 +1,7 @@
 // Form checks before sending, with the same rules as the server
 // (src/lib/validation.js). The server checks everything again, so these are
 // for quick, clear feedback, not for security.
+import { barangayPicker } from './barangay-picker.js';
 
 // Letters in any language (ñ, é ...), spaces, periods, hyphens, apostrophes; at least 2 characters.
 const PERSON_NAME = "[\\p{L}][\\p{L}\\p{M} .'\\-]+";
@@ -15,10 +16,12 @@ const MESSAGES = {
   newPassword: 'New password must be at least 6 characters.',
 };
 
-// Adds the name and mobile number rules to a form about a person.
+// Adds the name and mobile number rules to a form about a person, and the
+// barangay dropdown to its address field.
 export function wirePersonFields(form) {
   form.querySelectorAll('input[name="name"]').forEach((el) => { el.pattern = PERSON_NAME; el.minLength = 2; });
   form.querySelectorAll('input[type="tel"]').forEach((el) => { el.pattern = PH_MOBILE; el.inputMode = 'tel'; el.placeholder ||= '0917 123 4567'; });
+  form.querySelectorAll('input[name="address"]').forEach((el) => barangayPicker(el));
 }
 
 // Returns the first problem in the form as an Error (and moves the cursor to

@@ -6,6 +6,7 @@ import { initPortal } from '../../core/layout.js';
 import { PREF_LABELS, firstName, fmtDate, timeAgo } from '../../core/format.js';
 import { petCard, petMedia, petThumb, appBadge, appTracker, scoreRing, avatar } from '../../core/components.js';
 import { errorBox, emptyState, skeletonCards } from '../../core/ui.js';
+import { onLiveChange } from '../../core/live.js';
 
 const me = await initPortal({ active: 'overview', title: 'Dashboard', subtitle: 'Your adoptions and listings at a glance' });
 if (me) {
@@ -15,6 +16,7 @@ if (me) {
   renderPrefs(me.preferences);
   loadActivity();
   loadMatches(me.preferences);
+  onLiveChange(() => { loadActivity(); loadMatches(me.preferences, true); });
 }
 
 function stat(ic, value, lbl, sub, tone = '', href = '') {
@@ -57,25 +59,28 @@ function renderRequests(received) {
 
 function renderLatest(a) {
   $('#latest').innerHTML = a
-    ? `<div class="row" style="align-items:flex-start;gap:18px;flex-wrap:nowrap">
-        <a href="/account/pet?id=${a.pet?.id ?? ''}" style="width:96px;flex:none">${a.pet ? `<div style="border-radius:18px;overflow:hidden;aspect-ratio:1">${petMedia(a.pet)}</div>` : ''}</a>
-        <div style="flex:1;min-width:0">
-          <div class="row-between"><div><h3 style="margin:0">${esc(a.pet?.name || 'Listing removed')}</h3><p class="small muted" style="margin:2px 0 0">${a.ownerName ? `Posted by ${esc(a.ownerName)} · ` : ''}Sent ${esc(fmtDate(a.createdAt))}</p></div>${appBadge(a.status)}</div>
-          <div style="margin-top:18px">${appTracker(a)}</div>
+    ? `<div class="latest-app">
+        <a class="latest-photo" href="/account/pet?id=${a.pet?.id ?? ''}" aria-label="View ${esc(a.pet?.name || 'pet')}">${a.pet ? petMedia(a.pet) : ''}</a>
+        <div class="latest-info">
+          <h3>${esc(a.pet?.name || 'Listing removed')}</h3>
+          <p class="small muted">${a.ownerName ? `Posted by ${esc(a.ownerName)} · ` : ''}Sent ${esc(fmtDate(a.createdAt))}</p>
+          ${appBadge(a.status)}
         </div>
-        ${a.matchScore != null ? `<div class="hide-sm">${scoreRing(a.matchScore, 'sm')}</div>` : ''}
+        ${a.matchScore != null ? `<div class="latest-score">${scoreRing(a.matchScore, 'sm')}</div>` : ''}
       </div>
+      <div class="latest-tracker">${appTracker(a)}</div>
       ${a.ownerNote ? `<div class="app-note"><b>Note from ${esc(a.ownerName || 'the owner')}:</b> ${esc(a.ownerNote)}</div>` : ''}`
     : emptyState({ ic: 'clipboard-list', title: 'No applications yet', text: 'When you apply for a pet, its progress will appear here.', action: '<a class="btn btn-primary" href="/account/pets">Browse pets</a>' });
 }
 
-async function loadMatches(prefs) {
+// live: a real-time refresh, so the current cards stay until the new ones arrive.
+async function loadMatches(prefs, live = false) {
   const top = $('#top');
   if (!prefs) {
     top.innerHTML = `<div class="card full">${emptyState({ ic: 'sparkles', title: 'Get personalised recommendations', text: 'Answer the match questionnaire to see the pets that fit your home best.', action: '<a class="btn btn-primary" href="/account/match">Start the questionnaire</a>' })}</div>`;
     return;
   }
-  top.innerHTML = skeletonCards(3);
+  if (!live) top.innerHTML = skeletonCards(3);
   try {
     const out = await api('/match?silent=1', { method: 'POST', body: prefs });
     top.innerHTML = out.results.slice(0, 3).map((r) => petCard(r.pet, { extra: `<div class="row">${scoreRing(r.score, 'sm')}<b class="small">${esc(r.label)}</b></div>` })).join('')

@@ -10,7 +10,11 @@
 .inset { background: var(--surface-2); border-radius: var(--r); box-shadow: var(--neu-inset); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .card-head h2, .card-head h3 { margin: 0; }
-.card-title { display: flex; align-items: center; gap: 12px; }
+.card-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.card-head > .card-title { flex: 1 1 auto; }
+.card-head > .btn { flex: none; }
+/* Phones: the title's icon makes room for the title next to its button. */
+@media (max-width: 480px) { .card-head > .card-title > .ico { display: none; } }
 .card-title h3 { margin: 0; }
 .card-sub { margin: 2px 0 0; font-size: .84rem; color: var(--muted); }
 
@@ -93,13 +97,27 @@ input[type=checkbox], input[type=radio] { accent-color: var(--primary); width: 1
 .input-wrap > .input-action:hover { color: var(--primary); background: var(--surface); }
 .input-wrap.has-action > input { padding-right: 52px; }
 
+/* Barangay picker (core/barangay-picker.js): a list under a location field. */
+.combo .input-action .icon { transition: transform .2s; }
+.combo.open .input-action .icon { transform: rotate(180deg); }
+.combo-list { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0; max-height: 264px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 40px -12px rgba(40, 37, 30, .35); }
+.combo-list li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 11px; cursor: pointer; }
+.combo-list li .icon { width: 16px; height: 16px; color: var(--faint); flex: none; }
+.combo-list li span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.combo-list li b { font-size: .9rem; font-weight: 600; color: var(--ink); }
+.combo-list li small { font-size: .72rem; color: var(--muted); }
+.combo-list li:hover, .combo-list li[aria-selected=true] { background: var(--surface-2); }
+.combo-list li[aria-selected=true] .icon { color: var(--primary); }
+
 .check { display: flex; align-items: flex-start; gap: 12px; font-size: .9rem; font-weight: 500; color: var(--ink-2); cursor: pointer; line-height: 1.45; }
 .check input { margin-top: 2px; }
 .form-grid { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .form-grid .full { grid-column: 1 / -1; }
-@media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
 .form-section { padding-top: 22px; margin-top: 22px; border-top: 1px solid var(--line); }
 .form-section > h4 { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+/* Phones: the grey note goes on its own line under the section title. */
+@media (max-width: 640px) { .form-section > h4 { flex-wrap: wrap; row-gap: 0; } .form-section > h4 > .faint { flex-basis: 100%; padding-left: 44px; margin-top: -8px; font-weight: 500; } }
 
 /* toggle switch (matches the ON switch in the reference) */
 .switch { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; font-size: .9rem; font-weight: 600; color: var(--ink-2); user-select: none; }
@@ -109,6 +127,31 @@ input[type=checkbox], input[type=radio] { accent-color: var(--primary); width: 1
 .switch input:checked + .track { background: var(--accent); box-shadow: inset 0 0 0 1px rgba(160, 125, 15, .3); }
 .switch input:checked + .track::after { transform: translateX(22px); background: #fff; }
 .switch input:focus-visible + .track { box-shadow: var(--ring); }
+
+/* Toggle tiles: a switch in a small card with an icon, a title and a hint
+   (the health checks in the pet form). Three in a row, stacked on phones. */
+.toggle-tiles { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { .toggle-tiles { grid-template-columns: minmax(0, 1fr); } }
+.switch.toggle-tile { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 14px 16px 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--neu-sm); transition: border-color .2s, background .2s; }
+.toggle-tile .tile-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.toggle-tile b { font-size: .92rem; color: var(--ink); line-height: 1.3; }
+.toggle-tile .tile-hint { font-size: .76rem; font-weight: 500; color: var(--muted); line-height: 1.4; }
+.toggle-tile:hover { border-color: var(--gold); }
+.toggle-tile:has(input:checked) { border-color: var(--gold); background: var(--surface-2); }
+/* Phones: each tile becomes one compact row (icon, title and hint, switch). */
+@media (max-width: 640px) {
+  .toggle-tiles { gap: 10px; }
+  .switch.toggle-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ico title track" "ico hint track"; column-gap: 14px; row-gap: 1px; align-items: center; padding: 12px 14px; }
+  .toggle-tile .tile-top { display: contents; }
+  .toggle-tile .tile-top .ico { grid-area: ico; }
+  .toggle-tile .tile-top .track { grid-area: track; }
+  .toggle-tile b { grid-area: title; align-self: end; }
+  .toggle-tile .tile-hint { grid-area: hint; align-self: start; }
+}
+
+/* A locked action (for example editing an adopted listing). */
+.btn.is-locked { cursor: default; opacity: .55; }
+.btn.is-locked:hover { transform: none; }
 
 /* segmented control */
 .segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 999px; background: var(--surface-2); box-shadow: var(--neu-inset-sm); max-width: 100%; }
@@ -201,17 +244,23 @@ input[type=checkbox], input[type=radio] { accent-color: var(--primary); width: 1
 .tracker li.failed .dot::after { background: var(--danger); }
 .tracker li.failed .label-pill { background: var(--danger-soft); color: var(--danger); }
 .label-pill { padding: 5px 12px; border-radius: 10px; background: var(--surface); box-shadow: var(--neu-sm); white-space: nowrap; }
+.tracker li { min-width: 0; }
+/* Phones: the step labels may wrap onto two lines instead of widening the page. */
+@media (max-width: 560px) { .tracker .label-pill { white-space: normal; padding: 4px 8px; font-size: .7rem; line-height: 1.25; } }
 
 /* key/value list */
 .kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0; }
 .kv > div { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--surface); box-shadow: var(--neu-sm); border: 1px solid var(--line); min-width: 0; }
 .kv dt { font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .kv dd { margin: 2px 0 0; font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
-@media (max-width: 480px) { .kv { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .kv { grid-template-columns: minmax(0, 1fr); } }
 
 .list { list-style: none; margin: 0; padding: 0; }
 .list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .list > li:last-child { border-bottom: 0; }
+/* The label on the left ("Mobile", "Address") stays on one line with its icon. */
+.list > li > span.muted:first-child { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.list > li > span.muted:first-child + b { text-align: right; }
 .list .who { display: flex; align-items: center; gap: 12px; min-width: 0; font-weight: 600; }
 
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -245,6 +294,27 @@ th.num, td.num { text-align: right; }
 .thumb { width: 46px; height: 46px; border-radius: 14px; overflow: hidden; flex: none; box-shadow: var(--neu-sm); background: var(--surface-2); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: nowrap; }
+
+/* Phones: a table.table-cards shows each row as a small card. The first cell
+   (the pet or person) is the card's heading; every other cell is a line with
+   its column name (td[data-label]) on the left, so no column or button is
+   hidden off the side of the screen. */
+@media (max-width: 640px) {
+  .table-wrap:has(> .table-cards) { overflow: visible; }
+  .table-cards, .table-cards tbody, .table-cards tr, .table-cards td { display: block; width: 100%; }
+  .table-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .table-cards tbody tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .table-cards tbody tr:first-child { padding-top: 0; }
+  .table-cards tbody tr:last-child { border-bottom: 0; padding-bottom: 0; }
+  .table-cards tbody tr:hover { background: none; }
+  .table-cards td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border: 0; text-align: right; }
+  .table-cards td.num { text-align: right; }
+  .table-cards td[data-label]::before { content: attr(data-label); flex: none; font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: left; }
+  .table-cards td:first-child { padding-bottom: 10px; text-align: left; }
+  .table-cards .cell-main { min-width: 0; }
+  .table-cards td.cell-actions { padding-top: 10px; justify-content: flex-end; }
+  .table-cards td.cell-actions > .btn { width: 100%; }
+}
 
 /* ------------------------------------------------------------- pet media & card */
 .pet-media { position: relative; overflow: hidden; background: var(--surface-2); }
@@ -301,6 +371,14 @@ dialog::backdrop { background: rgba(40, 37, 30, .4); backdrop-filter: blur(4px);
    clear of the sticky dialog header and footer. */
 .dlg-body * { scroll-margin: 100px 0 100px; }
 .dlg-foot { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 12px; padding: 18px 26px; background: var(--surface); border-top: 1px solid var(--line); flex-wrap: wrap; }
+/* Phones: a little less padding, and full-width buttons stacked with the main
+   action (the last button) on top. */
+@media (max-width: 520px) {
+  .dlg-head { padding: 16px 18px; }
+  .dlg-body { padding: 20px 18px; }
+  .dlg-foot { flex-direction: column-reverse; gap: 10px; padding: 14px 18px; }
+  .dlg-foot > .btn { width: 100%; }
+}
 .confirm-body { padding: 30px 28px 10px; text-align: center; }
 .confirm-body .ico { width: 60px; height: 60px; border-radius: 20px; margin: 0 auto 16px; }
 .confirm-body .ico .icon { width: 26px; height: 26px; }

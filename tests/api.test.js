@@ -18,7 +18,7 @@ const { admin: supabase } = require('../src/lib/supabase');
 const TAG = `qa-${Date.now().toString(36)}`;
 // Names may only contain letters, so the tag's digits become letters in names.
 const NAME_TAG = TAG.replace(/\d/g, (d) => 'abcdefghij'[d]);
-const member = (key, name) => ({ name: `${name} ${NAME_TAG}`, email: `${TAG}-${key}@ampon.local`, password: `${key}-pass-123` });
+const member = (key, name) => ({ name: `${name} ${NAME_TAG}`, email: `${TAG}-${key}@furever.local`, password: `${key}-pass-123` });
 const OWNER = member('owner', 'QA Owner');     // posts the pets
 const ADOPTER = member('adopter', 'QA Adopter'); // signs up through the API and applies
 const R1 = member('rone', 'QA Neighbour');       // second applicant and reporter
@@ -167,10 +167,10 @@ test('sign up rejects invalid names and mobile numbers', async () => {
     { phone: '12345' }, { phone: '0817 123 4567' }, { phone: '0917 123 45678' }, { phone: 'abc' },
   ];
   for (const change of bad) {
-    const res = await guest('/api/auth/register', { method: 'POST', json: { ...ADOPTER, email: `${TAG}-bad@ampon.local`, ...change } });
+    const res = await guest('/api/auth/register', { method: 'POST', json: { ...ADOPTER, email: `${TAG}-bad@furever.local`, ...change } });
     assert.equal(res.status, 400, JSON.stringify(change));
   }
-  assert.equal((await store.list('users', { email: `${TAG}-bad@ampon.local` })).length, 0, 'no account was created');
+  assert.equal((await store.list('users', { email: `${TAG}-bad@furever.local` })).length, 0, 'no account was created');
 });
 
 test('sign up, confirm the email with the code, and log in', async () => {
@@ -185,7 +185,7 @@ test('sign up, confirm the email with the code, and log in', async () => {
   assert.deepEqual((await adopter('/api/auth/me')).data, { user: null }, 'not logged in until the email is confirmed');
 
   const mail = mailsTo(ADOPTER.email).at(-1);
-  assert.equal(mail.subject, 'Confirm your email for Ampon');
+  assert.equal(mail.subject, 'Confirm your email for FurEver Found');
   assert.ok(mail.html.includes('María-José') && !mail.html.includes('<script'), 'personal, escaped HTML email');
   const stored = (await store.list('emailCodes', { email: ADOPTER.email }))[0];
   assert.ok(!JSON.stringify(stored).includes(lastCode(ADOPTER.email)), 'the code itself is never stored');
@@ -243,8 +243,8 @@ test('confirmation codes: one email a minute, 5 tries, 15 minutes', async () => 
   assert.deepEqual((await resend()).data, { ok: true, retryAfter: 60 });
   assert.equal(mailsTo(PENDING.email).length, sentBefore, 'at most one email a minute');
   // Unknown address: same answer, nothing sent.
-  assert.deepEqual((await guest('/api/auth/resend-code', { method: 'POST', json: { email: `${TAG}-nobody@ampon.local` } })).data, { ok: true, retryAfter: 60 });
-  assert.equal(mailsTo(`${TAG}-nobody@ampon.local`).length, 0);
+  assert.deepEqual((await guest('/api/auth/resend-code', { method: 'POST', json: { email: `${TAG}-nobody@furever.local` } })).data, { ok: true, retryAfter: 60 });
+  assert.equal(mailsTo(`${TAG}-nobody@furever.local`).length, 0);
 
   // Five wrong tries throw the code away; even the right code no longer works.
   const wrong = first === '000000' ? '111111' : '000000';
@@ -332,6 +332,25 @@ test('only the owner can change or remove a listing', async () => {
   assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { status: 'lost' } })).status, 400);
 });
 
+test('live updates: changes move /api/live, views and searches do not', async () => {
+  const live = async () => {
+    const res = await guest('/api/live');
+    assert.equal(res.status, 200);
+    assert.equal(typeof res.data.v, 'number');
+    return res.data.v;
+  };
+  const before = await live();
+  const views = (await store.get('pets', pet.id)).views;
+  assert.equal((await guest(`/api/pets/${pet.id}?silent=1`)).status, 200);
+  assert.equal((await store.get('pets', pet.id)).views, views, 'a live refresh is not counted as a view');
+  await guest('/api/pets?species=dog&silent=1');
+  await guest(`/api/pets/${pet.id}`);
+  assert.equal(await live(), before, 'views and searches do not trigger a refresh');
+
+  assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { color: 'Brown' } })).status, 200);
+  assert.ok((await live()) > before, 'editing a listing triggers a refresh');
+});
+
 test('matching saves answers and never recommends your own pets', async () => {
   const prefs = { species: 'dog', size: 'any', age: 'any', homeType: 'house_yard', hasChildren: true, otherPets: 'none', activity: 'moderate', hoursAlone: 'medium', experience: 'some', specialNeedsOk: false };
   let res = await adopter('/api/match', { method: 'POST', json: prefs });
@@ -382,6 +401,13 @@ test('the owner approves: pet adopted, contacts shared, others closed', async ()
   const req = (await owner('/api/applications/received?status=approved')).data.applications.find((a) => a.id === application.id);
   assert.equal(req.applicant.email, ADOPTER.email, 'owner now sees the adopter email');
 
+  const locked = await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { name: 'Renamed', dewormed: false } });
+  assert.equal(locked.status, 400, 'an adopted listing cannot be edited');
+  assert.match(locked.data.error, /adopted/);
+  assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { removePhoto: true } })).status, 400, 'nor its photo removed');
+  assert.equal((await store.get('pets', pet.id)).name, pet.name, 'details unchanged');
+  assert.equal((await owner('/api/pets?mine=1')).data.pets.find((p) => p.id === pet.id).approvedAdopter, true);
+  assert.equal((await owner(`/api/pets/${pet.id}`)).data.approvedAdopter, true);
   assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { status: 'available' } })).status, 400, 'undo the approval first');
   assert.equal((await owner(`/api/applications/${application.id}/decision`, { method: 'PUT', json: { status: 'pending' } })).status, 200);
   assert.equal((await store.get('pets', pet.id)).status, 'available', 'undoing the approval relists the pet');
@@ -389,14 +415,17 @@ test('the owner approves: pet adopted, contacts shared, others closed', async ()
   assert.equal((await owner(`/api/applications/${application.id}/decision`, { method: 'PUT', json: { status: 'approved' } })).status, 400, 'withdrawn requests are closed');
 });
 
-test('marking a pet adopted outside Ampon closes waiting requests', async () => {
+test('marking a pet adopted outside FurEver Found closes waiting requests', async () => {
   const res = await r1('/api/applications', { method: 'POST', json: { ...APPLY, petId: pet.id } });
   assert.equal(res.status, 201);
   assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { status: 'adopted' } })).status, 200);
   const a = await store.get('applications', res.data.application.id);
   assert.equal(a.status, 'rejected');
   assert.match(a.ownerNote, /found a home/);
+  assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { color: 'Black' } })).status, 400, 'locked once adopted');
+  assert.equal((await owner('/api/pets?mine=1')).data.pets.find((p) => p.id === pet.id).approvedAdopter, false);
   assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { status: 'available' } })).status, 200, 'can be listed again');
+  assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { color: 'Black' } })).status, 200, 'editable again once relisted');
 });
 
 // ------------------------------------------------------------------ reports
@@ -446,11 +475,11 @@ test('forgot password: reset code, new password, logged in', async () => {
   const reset = (body) => browser('/api/auth/reset-password', { method: 'POST', json: { email: ADOPTER.email, ...body } });
   assert.equal((await forgot('not-an-email')).status, 400);
   // An address with no account: same answer, and nothing is sent.
-  assert.deepEqual((await forgot(`${TAG}-nobody@ampon.local`)).data, { ok: true, retryAfter: 60 });
-  assert.equal(mailsTo(`${TAG}-nobody@ampon.local`).length, 0);
+  assert.deepEqual((await forgot(`${TAG}-nobody@furever.local`)).data, { ok: true, retryAfter: 60 });
+  assert.equal(mailsTo(`${TAG}-nobody@furever.local`).length, 0);
 
   assert.deepEqual((await forgot(ADOPTER.email.toUpperCase())).data, { ok: true, retryAfter: 60 }, 'email is not case-sensitive');
-  assert.equal(mailsTo(ADOPTER.email).at(-1).subject, 'Reset your Ampon password');
+  assert.equal(mailsTo(ADOPTER.email).at(-1).subject, 'Reset your FurEver Found password');
   const code = lastCode(ADOPTER.email);
   const wrong = code === '000000' ? '111111' : '000000';
 
@@ -466,13 +495,13 @@ test('forgot password: reset code, new password, logged in', async () => {
 });
 
 test('forgot password also confirms an email that was never confirmed', async () => {
-  const email = `${TAG}-forgot@ampon.local`;
+  const email = `${TAG}-forgot@furever.local`;
   const c = client();
   assert.equal((await c('/api/auth/register', { method: 'POST', json: { ...member('forgot', 'QA Forgetful'), email } })).status, 201);
   const [profile] = await store.list('users', { email });
   created.userIds.push(profile.id);
   await guest('/api/auth/forgot-password', { method: 'POST', json: { email } });
-  assert.equal(mailsTo(email).at(-1).subject, 'Reset your Ampon password');
+  assert.equal(mailsTo(email).at(-1).subject, 'Reset your FurEver Found password');
   const res = await c('/api/auth/reset-password', { method: 'POST', json: { email, code: lastCode(email), password: 'owner-pass-123' } });
   assert.equal(res.status, 200, JSON.stringify(res.data));
   assert.equal((await c('/api/auth/me')).data.user?.email, email, 'logged in');

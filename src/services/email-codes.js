@@ -18,7 +18,7 @@ const PURPOSES = ['verify', 'reset'];
 const CODE_RE = /^\d{6}$/;
 
 function hash(email, purpose, code) {
-  return crypto.createHmac('sha256', config.supabase.secretKey).update(`ampon-email-code:${purpose}:${email}:${code}`).digest('hex');
+  return crypto.createHmac('sha256', config.supabase.secretKey).update(`furever-email-code:${purpose}:${email}:${code}`).digest('hex');
 }
 
 const sameHash = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));

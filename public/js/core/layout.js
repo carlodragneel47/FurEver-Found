@@ -7,8 +7,9 @@ import { avatar } from './components.js';
 import { firstName, fmtDate } from './format.js';
 import { toast } from './ui.js';
 import { inPortal } from './links.js';
+import { onLiveChange } from './live.js';
 
-const SITE = 'Ampon';
+const SITE = 'FurEver Found';
 let me;
 
 async function getMe() {
@@ -157,6 +158,7 @@ export async function initPortal({ active, title, subtitle = '', actions = '' })
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
   $$('[data-logout]', sidebar).forEach((b) => b.addEventListener('click', logout));
   refreshRequestCount();
+  onLiveChange(refreshRequestCount);
   return user;
 }
 

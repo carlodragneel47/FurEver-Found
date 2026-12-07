@@ -7,7 +7,7 @@
 .brand:hover { color: var(--ink); }
 .brand-mark { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; background: var(--grad-dark); color: var(--sunflower); box-shadow: var(--neu-sm); }
 .brand-mark .icon { width: 22px; height: 22px; }
-.brand-name { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; letter-spacing: -.01em; line-height: 1.05; }
+.brand-name { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; letter-spacing: -.01em; line-height: 1.05; white-space: nowrap; }
 .brand-sub { display: block; font-size: .68rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
 
 /* ------------------------------------------------------------- public header */
@@ -51,6 +51,18 @@
   .header-actions .hide-sm { display: none; }
   .mobile-nav.open { left: 16px; right: 16px; }
 }
+/* Small phones: a smaller logo and a text-only Sign up button, so the logo,
+   Sign up and the menu button fit on one line. */
+@media (max-width: 420px) {
+  .site-header .brand { gap: 10px; }
+  .site-header .brand-mark { width: 38px; height: 38px; border-radius: 13px; }
+  .site-header .brand-name { font-size: 1.12rem; }
+  .header-actions { gap: 8px; }
+  .header-actions .auth-btn { padding: 0 12px; }
+  .header-actions .auth-btn .icon { display: none; }
+}
+/* Very small phones (320px): Sign up stays in the menu ("Create an account"). */
+@media (max-width: 350px) { .header-actions .auth-btn { display: none; } }
 
 /* ------------------------------------------------------------- page head */
 .page-head { padding: 26px 0 8px; }
@@ -71,7 +83,7 @@
 .footer-card p { font-size: .88rem; color: var(--muted); margin: 14px 0 0; }
 .footer-bottom { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 18px 8px 0; font-size: .8rem; color: var(--muted); }
 @media (max-width: 860px) { .footer-card { grid-template-columns: 1fr 1fr; } .footer-card > :first-child { grid-column: 1 / -1; } }
-@media (max-width: 480px) { .footer-card { padding: 26px; grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .footer-card { padding: 26px; grid-template-columns: minmax(0, 1fr); } }
 
 /* ------------------------------------------------------------- portal shell */
 body.portal { display: block; }
@@ -114,9 +126,16 @@ body.portal { display: block; }
 
 .shell-overlay { display: none; }
 @media (max-width: 1024px) {
-  .shell { grid-template-columns: 1fr; padding: 14px; gap: 0; }
+  .shell { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 0; }
   .sidebar { position: fixed; z-index: 80; top: 12px; bottom: 12px; left: 12px; height: auto; width: 280px; transform: translateX(calc(-100% - 24px)); transition: transform .3s var(--ease); }
   .sidebar.open { transform: none; }
   .shell-overlay.open { display: block; position: fixed; inset: 0; z-index: 70; background: rgba(40, 37, 30, .35); backdrop-filter: blur(2px); }
   .topbar .menu-btn { display: inline-flex; }
+}
+/* Phones: the page's action buttons move to their own line under the title. */
+@media (max-width: 640px) {
+  .topbar { flex-wrap: wrap; gap: 12px 14px; }
+  .topbar > div:not(.spacer):not(.row) { flex: 1; min-width: 0; }
+  .topbar .spacer { display: none; }
+  .topbar #topbar-actions:not(:empty) { flex-basis: 100%; }
 }

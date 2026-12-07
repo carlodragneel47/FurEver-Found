@@ -1,5 +1,5 @@
 /* =============================================================================
-   Ampon design system: tokens, reset, typography and utilities.
+   FurEver Found design system: tokens, reset, typography and utilities.
    Visual language: warm cream surfaces, sunflower accents and olive ink,
    with soft warm elevation.
 
@@ -128,8 +128,8 @@ h4 { font-size: .95rem; }
 /* ------------------------------------------------------------- layout utils */
 .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 @media (max-width: 520px) { .container { padding: 0 16px; } }
-.section { padding: 64px 0; }
-.section-sm { padding: 28px 0; }
+.section { padding-block: 64px; }
+.section-sm { padding-block: 28px; }
 .stack > * + * { margin-top: 18px; }
 .stack-sm > * + * { margin-top: 10px; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -140,7 +140,7 @@ h4 { font-size: .95rem; }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .grid-auto { grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); }
 @media (max-width: 1000px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 680px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+@media (max-width: 680px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); } }
 .full { grid-column: 1 / -1; }
 .hidden { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
