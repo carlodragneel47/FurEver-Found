@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>Dashboard | Ampon</title>
+  <link rel="stylesheet" href="/css/pages/portal.css">
+  <script type="module" src="/js/pages/account/overview.js"></script>
+</head>
+<body class="portal" data-portal="account">
+  <!-- @include portal-top.html -->
+    <main class="content stack" id="content">
+      <section class="welcome">
+        <div><h2 id="greeting">Welcome back</h2><p>Find a pet that fits your home, or find a loving home for a pet that needs one.</p></div>
+        <div class="welcome-actions"><a class="btn btn-soft" href="/account/match"><svg class="icon"><use href="/img/icons.svg#i-sparkles"></use></svg>Find a match</a><a class="btn btn-outline-light" href="/account/listings?new=1"><svg class="icon"><use href="/img/icons.svg#i-plus"></use></svg>Post a pet</a></div>
+      </section>
+      <section class="stats" id="stats" aria-label="Summary"></section>
+      <div class="split">
+        <div class="stack">
+          <section class="card card-pad">
+            <div class="card-head"><div class="card-title"><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-inbox"></use></svg></span><div><h3>Requests waiting for you</h3><p class="card-sub">People who want to adopt your pets</p></div></div><a class="btn btn-soft btn-sm" href="/account/requests">View all</a></div>
+            <div id="requests"><div class="spinner" role="status" aria-label="Loading"></div></div>
+          </section>
+          <section class="card card-pad">
+            <div class="card-head"><div class="card-title"><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-clipboard-list"></use></svg></span><div><h3>Your latest application</h3><p class="card-sub">Where your most recent request stands</p></div></div><a class="btn btn-soft btn-sm" href="/account/applications">View all</a></div>
+            <div id="latest"><div class="spinner" role="status" aria-label="Loading"></div></div>
+          </section>
+        </div>
+        <aside class="stack">
+          <section class="card card-pad" id="prefs"></section>
+          <section class="card card-pad">
+            <div class="card-title" style="margin-bottom:14px"><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-shield-check"></use></svg></span><h3>Stay safe</h3></div>
+            <ul class="checks">
+              <li class="ok"><span class="mark"><svg class="icon"><use href="/img/icons.svg#i-check"></use></svg></span><span>Meet in person or on a video call before any handover.</span></li>
+              <li class="ok"><span class="mark"><svg class="icon"><use href="/img/icons.svg#i-check"></use></svg></span><span>Adoption on Ampon is free. Never send money to an owner.</span></li>
+              <li class="ok"><span class="mark"><svg class="icon"><use href="/img/icons.svg#i-check"></use></svg></span><span>Ask for vet records, and report listings that break the rules.</span></li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+      <section>
+        <div class="row-between" style="margin-bottom:18px"><h2 style="margin:0">Top matches for you</h2><a class="btn btn-soft btn-sm" href="/account/match">See all matches</a></div>
+        <div class="grid grid-3" id="top"></div>
+      </section>
+    </main>
+  <!-- @include portal-bottom.html -->
+</body>
+</html>

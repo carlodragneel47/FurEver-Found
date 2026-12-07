@@ -1,16 +1,17 @@
-// Reusable HTML fragments: pet media and cards, badges, score rings, progress, trackers.
+// Reusable HTML fragments: pet media and cards, badges, score rings, checklists, trackers.
+import { links } from './links.js';
 import { esc } from './dom.js';
 import { icon } from './icons.js';
 import { LABELS, ageLabel, cap, initials, fmtDate } from './format.js';
 
-const STATUS_TONE = { available: 'b-success', rehabilitation: 'b-warn', rescued: 'b-danger', adopted: 'b-info' };
-const HEALTH_TONE = { healthy: 'b-success', recovering: 'b-warn', under_treatment: 'b-danger', critical: 'b-danger' };
+const STATUS_TONE = { available: 'b-success', adopted: 'b-info' };
+const HEALTH_TONE = { healthy: 'b-success', recovering: 'b-warn', under_treatment: 'b-danger' };
 const APP_TONE = { pending: 'b-warn', approved: 'b-success', rejected: 'b-danger', withdrawn: 'b-muted' };
 
 export const statusBadge = (s) => `<span class="badge ${STATUS_TONE[s] || ''}">${esc(LABELS.status[s] || s)}</span>`;
 export const healthBadge = (s) => `<span class="badge ${HEALTH_TONE[s] || ''}">${esc(LABELS.healthStatus[s] || s)}</span>`;
 export const appBadge = (s) => `<span class="badge ${APP_TONE[s] || ''}">${esc(LABELS.appStatus[s] || s)}</span>`;
-export const roleBadge = (r) => `<span class="badge plain ${r === 'admin' ? 'b-info' : 'b-muted'}">${esc(LABELS.role[r] || r)}</span>`;
+export const hiddenBadge = () => '<span class="badge b-danger">Hidden</span>';
 
 export const avatar = (name, cls = '') => `<span class="avatar ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;
 
@@ -25,8 +26,9 @@ export function petMedia(pet, { badge = false, eager = false } = {}) {
 export const petThumb = (pet) => `<span class="thumb">${pet?.photo ? `<img src="${esc(pet.photo)}" alt="" loading="lazy">` : `<span class="pet-placeholder">${icon(pet?.species === 'cat' ? 'cat' : 'dog')}</span>`}</span>`;
 
 export function petCard(pet, { showStatus = false, extra = '' } = {}) {
+  const mine = pet.isMine ? '<span class="tag tag-mine">Your listing</span>' : '';
   const temp = (pet.temperament || []).slice(0, 3).map((t) => `<span class="tag">${esc(cap(t))}</span>`).join('');
-  return `<a class="card pet-card" href="/pet?id=${pet.id}" aria-label="${esc(pet.name)}, ${esc(LABELS.species[pet.species])}, view profile">
+  return `<a class="card pet-card" href="${links.pet(pet.id)}" aria-label="${esc(pet.name)}, ${esc(LABELS.species[pet.species])}, view profile">
     ${petMedia(pet, { badge: showStatus })}
     <div class="body">
       <div class="name-row"><h3>${esc(pet.name)}</h3><span class="go">${icon('arrow-right')}</span></div>
@@ -36,13 +38,14 @@ export function petCard(pet, { showStatus = false, extra = '' } = {}) {
         <span>${icon('ruler')}${esc(LABELS.size[pet.size])}</span>
       </div>
       ${pet.breed ? `<div class="small muted">${esc(pet.breed)} · ${esc(LABELS.sex[pet.sex])}</div>` : ''}
-      ${temp ? `<div class="tags">${temp}</div>` : ''}
+      ${pet.location ? `<div class="small muted card-loc">${icon('map-pin')}${esc(pet.location)}</div>` : ''}
+      ${temp || mine ? `<div class="tags">${mine}${temp}</div>` : ''}
       ${extra ? `<div class="foot">${extra}</div>` : ''}
     </div>
   </a>`;
 }
 
-export const scoreClass = (score) => (score >= 80 ? 'excellent' : score >= 65 ? 'good' : score >= 50 ? 'fair' : 'low');
+const scoreClass = (score) => (score >= 80 ? 'excellent' : score >= 65 ? 'good' : score >= 50 ? 'fair' : 'low');
 export const scoreRing = (score, size = '') => {
   const v = Math.max(0, Math.min(100, Number(score) || 0));
   return `<div class="ring ${size} ${scoreClass(v)}" style="--v:${v}" role="img" aria-label="Match score ${v} out of 100"><b>${v}<small>%</small></b></div>`;
@@ -50,12 +53,13 @@ export const scoreRing = (score, size = '') => {
 
 export const reasonsList = (reasons) => `<ul class="reasons">${reasons.map((r) => `<li class="${r.points > 0 ? 'plus' : 'minus'}"><span class="pts">${r.points > 0 ? '+' : '−'}${Math.abs(r.points)}</span><span>${esc(r.reason)} <span class="rule-id">${esc(r.rule)}</span></span></li>`).join('')}</ul>`;
 
-export function progress(value, { thin = false } = {}) {
-  const v = Math.max(0, Math.min(100, Number(value) || 0));
-  return `<div class="progress ${thin ? 'thin' : ''}"><div class="progress-track" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:${v}%"></div></div><span class="progress-val">${v}%</span></div>`;
-}
-
 export const checkItem = (state, text) => `<li class="${state}"><span class="mark">${icon(state === 'ok' ? 'check' : state === 'adv' ? 'info' : 'x')}</span><span>${text}</span></li>`;
+
+// "4/5" pill for the health checklist (rules H1 to H5).
+export function checklistPill(c) {
+  const tone = c.passed === c.total ? 'b-success' : c.passed >= c.total - 2 ? 'b-warn' : 'b-muted';
+  return `<span class="badge plain ${tone}" title="Health checklist: ${c.passed} of ${c.total} checks">${icon('shield-check')}${c.passed}/${c.total}</span>`;
+}
 
 // Horizontal tracker for an adoption application's progress.
 export function appTracker(app) {

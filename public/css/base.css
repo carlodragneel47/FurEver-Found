@@ -1,52 +1,72 @@
 /* =============================================================================
    Ampon design system: tokens, reset, typography and utilities.
-   Visual language: soft UI (neumorphism) with a blue gradient accent.
+   Visual language: warm cream surfaces, sunflower accents and olive ink,
+   with soft warm elevation.
+
+   Brand palette
+     Cream      #FBFBF5  surfaces
+     Butter     #FEED9F  soft highlights (active items, selection)
+     Sunflower  #F7D327  main actions (buttons, chips, active icons)
+     Gold       #D0A823  hover, borders, gradient end
+     Olive ink  #504C41  body text and dark feature panels
+   Yellow never carries white text and is never used as text on cream: accent
+   text uses --primary (a deep gold made from Gold) and buttons use --on-accent.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
+  /* palette */
+  --cream: #fbfbf5;
+  --butter: #feed9f;
+  --sunflower: #f7d327;
+  --gold: #d0a823;
+  --olive: #504c41;
+
   /* surfaces */
-  --bg: #e9eef4;
-  --bg-2: #f1f4f8;
-  --surface: #f6f8fb;
-  --surface-2: #edf1f6;
-  --surface-3: #e2e8f0;
+  --bg: #f4f2e7;
+  --bg-2: #f9f8ef;
+  --surface: var(--cream);
+  --surface-2: #f3f0e1;
+  --surface-3: #e8e3cc;
   --white: #ffffff;
-  --line: #dde4ee;
-  --line-2: #cfd8e4;
+  --line: #e7e2cd;
+  --line-2: #d8d0b2;
 
   /* text */
-  --ink: #2b3140;
-  --ink-2: #4b5468;
-  --muted: #687185;
-  --faint: #98a1b3;
+  --ink: #36332b;
+  --ink-2: var(--olive);
+  --muted: #6f6a5b;
+  --faint: #a39d88;
 
   /* brand */
-  --primary: #3b5bff;
-  --primary-600: #2f46e0;
-  --primary-2: #33a3ff;
-  --primary-soft: #e4eaff;
-  --primary-ink: #2337c4;
-  --grad: linear-gradient(135deg, #36a5ff 0%, #3b5bff 55%, #3a3fef 100%);
-  --grad-soft: linear-gradient(135deg, #e7f3ff 0%, #e6eaff 100%);
+  --primary: #8c6d0b;        /* accent text and icons (readable on cream) */
+  --primary-600: #6f560a;
+  --primary-2: var(--gold);
+  --primary-soft: #fef3c4;   /* light butter */
+  --primary-ink: #6b5208;
+  --accent: var(--sunflower);
+  --accent-600: var(--gold);
+  --on-accent: #36332b;      /* text on sunflower / gold */
+  --grad: linear-gradient(135deg, var(--butter) 0%, var(--sunflower) 45%, var(--gold) 100%);
+  --grad-soft: linear-gradient(135deg, #fffaf0 0%, #fef3c4 100%);
+  --grad-dark: linear-gradient(135deg, #5d584b 0%, var(--olive) 45%, #3c3930 100%);
 
   /* status */
-  --success: #17895c;  --success-soft: #dcf4e9;
-  --warn: #b0700a;     --warn-soft: #fcefd6;
-  --danger: #d6404f;   --danger-soft: #fde3e6;
-  --info: #3b5bff;     --info-soft: #e4eaff;
+  --success: #2f7d4f;  --success-soft: #e2f1e4;
+  --warn: #9a6a07;     --warn-soft: #fdf0cc;
+  --danger: #c2413a;   --danger-soft: #fbe4e1;
+  --info: var(--primary-ink); --info-soft: var(--primary-soft);
 
-  /* soft shadows */
-  --shadow-dark: rgba(150, 166, 190, .42);
-  --shadow-light: rgba(255, 255, 255, .95);
-  --neu: 10px 10px 24px var(--shadow-dark), -10px -10px 24px var(--shadow-light);
-  --neu-sm: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
-  --neu-lg: 18px 18px 40px var(--shadow-dark), -14px -14px 34px var(--shadow-light);
-  --neu-inset: inset 4px 4px 9px var(--shadow-dark), inset -4px -4px 9px var(--shadow-light);
-  --neu-inset-sm: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
-  --glow: 0 10px 22px -8px rgba(59, 91, 255, .65);
-  --ring: 0 0 0 4px rgba(59, 91, 255, .18);
+  /* warm elevation (token names kept from the earlier soft-UI theme) */
+  --shadow-dark: rgba(58, 55, 47, .22);
+  --neu: 0 1px 2px rgba(58, 55, 47, .05), 0 12px 32px -14px rgba(58, 55, 47, .2);
+  --neu-sm: 0 1px 2px rgba(58, 55, 47, .06), 0 4px 12px -4px rgba(58, 55, 47, .14);
+  --neu-lg: 0 2px 4px rgba(58, 55, 47, .05), 0 26px 50px -20px rgba(58, 55, 47, .28);
+  --neu-inset: inset 0 1px 3px rgba(58, 55, 47, .07), inset 0 0 0 1px var(--line);
+  --neu-inset-sm: inset 0 1px 2px rgba(58, 55, 47, .05), inset 0 0 0 1px var(--line);
+  --glow: 0 8px 20px -8px rgba(208, 168, 35, .7);
+  --ring: 0 0 0 4px rgba(247, 211, 39, .35);
 
   /* shape */
   --r-xl: 30px;
@@ -55,7 +75,9 @@
   --r-sm: 12px;
   --r-xs: 8px;
 
-  --font: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Titles: Fraunces (warm serif). Sentences and buttons: Plus Jakarta Sans. */
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --max: 1200px;
   --header-h: 84px;
   --ease: cubic-bezier(.2, .7, .3, 1);
@@ -66,7 +88,7 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 110px; }
 body {
   margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-  background: radial-gradient(1200px 600px at 100% -10%, #f3f6fb 0, transparent 60%), var(--bg);
+  background: radial-gradient(1100px 560px at 100% -10%, rgba(254, 237, 159, .38) 0, transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(251, 251, 245, .9) 0, transparent 60%), var(--bg);
   background-attachment: fixed;
   color: var(--ink); font: 500 15.5px/1.6 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -78,14 +100,15 @@ a { color: var(--primary); text-decoration: none; transition: color .15s; }
 a:hover { color: var(--primary-600); }
 p { margin: 0 0 1em; }
 ul, ol { margin: 0; }
-::selection { background: var(--primary-soft); color: var(--primary-ink); }
-:focus-visible { outline: 3px solid rgba(59, 91, 255, .45); outline-offset: 3px; border-radius: 10px; }
+::selection { background: var(--butter); color: var(--ink); }
+:focus-visible { outline: 3px solid rgba(208, 168, 35, .65); outline-offset: 3px; border-radius: 10px; }
 
 /* ------------------------------------------------------------- type */
 h1, h2, h3, h4 { margin: 0 0 .5em; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
-h1 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
-h2 { font-size: clamp(1.3rem, 2.4vw, 1.7rem); }
-h3 { font-size: 1.08rem; letter-spacing: -.01em; }
+h1, h2, h3 { font-family: var(--font-display); font-optical-sizing: auto; font-weight: 600; letter-spacing: -.015em; }
+h1 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); }
+h2 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); }
+h3 { font-size: 1.14rem; letter-spacing: -.005em; }
 h4 { font-size: .95rem; }
 .lead { font-size: 1.08rem; color: var(--ink-2); line-height: 1.7; }
 .small { font-size: .85rem; }
@@ -98,7 +121,8 @@ h4 { font-size: .95rem; }
   font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--primary);
 }
 .eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: 3px; background: var(--grad); }
-.text-grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Highlighter-pen accent: readable ink over a sunflower marker stroke. */
+.text-grad { color: var(--ink); background: linear-gradient(transparent 58%, rgba(247, 211, 39, .6) 58%, rgba(247, 211, 39, .6) 92%, transparent 92%); padding: 0 .06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .num { font-variant-numeric: tabular-nums; }
 
 /* ------------------------------------------------------------- layout utils */

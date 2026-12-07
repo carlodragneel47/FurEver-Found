@@ -1,0 +1,44 @@
+// All configuration comes from environment variables: .env locally, and the
+// Vercel project settings in production. Nothing else reads process.env.
+const env = process.env;
+
+// Only the base project URL is needed. The dashboard sometimes shows it with
+// /rest/v1/ on the end, so that part is removed if it was copied too.
+const supabaseUrl = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/(rest|auth|storage)\/v1$/, '');
+
+module.exports = {
+  port: Number(env.PORT || 3000),
+  isProduction: Boolean(env.VERCEL) || env.NODE_ENV === 'production',
+
+  supabase: {
+    url: supabaseUrl,
+    // SUPABASE_SERVICE_ROLE_KEY is accepted too (older projects, Vercel integration).
+    secretKey: (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
+    bucket: env.SUPABASE_BUCKET || 'pet-photos',
+  },
+
+  // Outgoing email (verification and password reset codes), sent over SMTP.
+  // Any provider works: Gmail with an App Password, Resend, Brevo ...
+  // Without SMTP settings, emails are printed in the terminal during local
+  // development; in production they are required.
+  mail: {
+    host: (env.SMTP_HOST || '').trim(),
+    port: Number(env.SMTP_PORT || 587),
+    user: (env.SMTP_USER || '').trim(),
+    // Gmail shows App Passwords in groups of four; the spaces are not part of it.
+    pass: (env.SMTP_PASS || '').replace(/\s+/g, ''),
+    from: (env.MAIL_FROM || '').trim() || (env.SMTP_USER ? `Ampon <${env.SMTP_USER.trim()}>` : ''),
+    // Tests set MAIL_OUTBOX=1 to keep emails in memory instead of sending them.
+    outboxOnly: env.MAIL_OUTBOX === '1',
+  },
+
+  // Email codes: 6 digits, valid for 15 minutes, 5 tries, one email a minute.
+  codes: { minutes: 15, maxAttempts: 5, resendSeconds: 60 },
+
+  session: { hours: 8 },
+  uploads: { maxBytes: 4 * 1024 * 1024 },
+  listings: {
+    maxActive: 20,     // available listings one member may have at a time
+    reportsToHide: 3,  // reports from different members that hide a listing
+  },
+};

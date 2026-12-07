@@ -1,8 +1,7 @@
 node_modules/
 .env
-data/
-public/uploads/*
-!public/uploads/.gitkeep
+.env.local
+.vercel/
 
 # Thesis documents (kept local, not part of the source code)
 *.docx

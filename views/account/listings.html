@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>My Listings | Ampon</title>
+  <link rel="stylesheet" href="/css/pages/portal.css">
+  <script type="module" src="/js/pages/account/listings.js"></script>
+</head>
+<body class="portal" data-portal="account">
+  <!-- @include portal-top.html -->
+    <main class="content" id="content">
+      <div class="toolbar">
+        <div class="segmented" role="radiogroup" aria-label="Filter by status" id="status-filter">
+          <label><input type="radio" name="st" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="st" value="available"><span>Available</span></label>
+          <label><input type="radio" name="st" value="adopted"><span>Adopted</span></label>
+        </div>
+        <div class="input-wrap"><svg class="icon"><use href="/img/icons.svg#i-search"></use></svg><input type="search" id="q" placeholder="Search your pets" aria-label="Search your pets"></div>
+      </div>
+      <section class="card card-pad">
+        <div class="table-wrap" id="pets-table"><div class="spinner" role="status" aria-label="Loading"></div></div>
+      </section>
+    </main>
+  <!-- @include portal-bottom.html -->
+</body>
+</html>

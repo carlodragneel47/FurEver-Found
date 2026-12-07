@@ -16,13 +16,13 @@
 /* profile */
 .profile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; align-items: start; }
 .profile-media { position: sticky; top: 110px; }
-.profile-photo { padding: 14px; border-radius: 32px; background: var(--surface); box-shadow: var(--neu-lg); }
+.profile-photo { padding: 14px; border-radius: 32px; background: var(--surface); box-shadow: var(--neu-lg); border: 1px solid var(--line); }
 .profile-photo .pet-media { aspect-ratio: 1 / 1; border-radius: 22px; }
 .profile-title h1 { font-size: clamp(2.1rem, 4.4vw, 3rem); margin-bottom: 6px; }
 .profile-title .sub { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: .92rem; font-weight: 500; }
 .profile-title .sub span { display: inline-flex; align-items: center; gap: 6px; }
 .compat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.compat > div { display: grid; justify-items: center; gap: 8px; padding: 18px 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--neu-sm); text-align: center; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.compat > div { display: grid; justify-items: center; gap: 8px; padding: 18px 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--neu-sm); border: 1px solid var(--line); text-align: center; font-size: .82rem; font-weight: 600; color: var(--muted); }
 .compat b { font-size: .86rem; color: var(--ink); }
 .compat .yes .ico { color: var(--success); }
 .compat .no .ico { color: var(--danger); }

@@ -1,0 +1,141 @@
+// Data layer on Supabase (PostgreSQL). The rest of the app uses camelCase field
+// names (ageMonths, userId); the database uses snake_case (age_months, user_id).
+// This module converts between the two, so the API code stays simple.
+const { admin } = require('../lib/supabase');
+
+// The app calls the accounts table "users"; in Supabase it is public.profiles
+// (linked to Supabase Auth's auth.users).
+const TABLES = { users: 'profiles', pets: 'pets', applications: 'applications', reports: 'reports', emailCodes: 'email_codes', logs: 'logs' };
+
+// Whitelisted columns per table. Only these are ever written, so extra fields
+// (for example computed "healthChecklist") never reach the database.
+const COLUMNS = {
+  users: ['id', 'name', 'email', 'phone', 'address', 'preferences', 'createdAt'],
+  pets: ['ownerId', 'name', 'species', 'breed', 'sex', 'ageMonths', 'size', 'color', 'energy', 'temperament',
+    'goodWithKids', 'goodWithDogs', 'goodWithCats', 'needsYard', 'aloneTolerance', 'training',
+    'specialNeeds', 'specialNeedsNotes', 'healthStatus', 'vaccinated', 'dewormed', 'neutered',
+    'status', 'location', 'description', 'photo', 'views', 'hiddenAt', 'createdAt', 'updatedAt'],
+  applications: ['userId', 'petId', 'phone', 'address', 'reason', 'homeVisitOk', 'matchScore',
+    'status', 'ownerNote', 'createdAt', 'updatedAt'],
+  reports: ['petId', 'reporterId', 'reason', 'details', 'createdAt'],
+  emailCodes: ['email', 'purpose', 'codeHash', 'attempts', 'expiresAt', 'createdAt'],
+  logs: ['userId', 'action', 'details', 'createdAt'],
+};
+const TIMESTAMP_COLS = new Set(['created_at', 'updated_at', 'hidden_at', 'expires_at']);
+const PAGE = 1000; // Supabase returns at most 1000 rows per request
+
+const toSnake = (s) => s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+const toCamel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function assertTable(table) {
+  if (!TABLES[table]) throw new Error('Unknown table ' + table);
+}
+
+// Accounts use UUIDs (from Supabase Auth); every other table uses numbers.
+function validId(table, id) {
+  return table === 'users' ? UUID_RE.test(String(id)) : /^\d{1,15}$/.test(String(id));
+}
+
+function toDb(table, obj) {
+  const row = {};
+  for (const col of COLUMNS[table]) if (obj[col] !== undefined) row[toSnake(col)] = obj[col];
+  return row;
+}
+
+function fromDb(row) {
+  if (!row) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(row)) {
+    // Same ISO format the app has always used ("2026-01-31T08:00:00.000Z").
+    out[toCamel(k)] = TIMESTAMP_COLS.has(k) && v ? new Date(v).toISOString() : v;
+  }
+  return out;
+}
+
+function check(table, { data, error }) {
+  if (error) throw new Error(`Database error (${TABLES[table]}): ${error.message}`);
+  return data;
+}
+
+const db = (table) => admin().from(TABLES[table]);
+
+// where: { column: value } filters; a value of null matches empty columns and
+// an array matches any of its values (an empty array matches nothing).
+const matchesNothing = (where) => Object.values(where).some((v) => Array.isArray(v) && !v.length);
+function filter(q, table, where) {
+  for (const [k, v] of Object.entries(where)) {
+    if (k !== 'id' && !COLUMNS[table].includes(k)) throw new Error(`Unknown column ${table}.${k}`);
+    if (v === null) q = q.is(toSnake(k), null);
+    else if (Array.isArray(v)) q = q.in(toSnake(k), v);
+    else q = q.eq(toSnake(k), v);
+  }
+  return q;
+}
+
+async function list(table, where = {}) {
+  assertTable(table);
+  if (matchesNothing(where)) return [];
+  const rows = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = filter(db(table).select('*'), table, where);
+    if (table === 'users') q = q.order('created_at');
+    const page = check(table, await q.order('id').range(from, from + PAGE - 1));
+    rows.push(...page);
+    if (page.length < PAGE) break;
+  }
+  return rows.map(fromDb);
+}
+
+async function get(table, id) {
+  assertTable(table);
+  if (!validId(table, id)) return null;
+  return fromDb(check(table, await db(table).select('*').eq('id', id).maybeSingle()));
+}
+
+async function insert(table, obj) {
+  assertTable(table);
+  return fromDb(check(table, await db(table).insert(toDb(table, obj)).select().single()));
+}
+
+async function update(table, id, patch) {
+  assertTable(table);
+  if (!validId(table, id)) return null;
+  const row = toDb(table, patch);
+  delete row.id;
+  if (!Object.keys(row).length) return get(table, id);
+  return fromDb(check(table, await db(table).update(row).eq('id', id).select().maybeSingle()));
+}
+
+async function remove(table, id) {
+  assertTable(table);
+  if (!validId(table, id)) return false;
+  return check(table, await db(table).delete().eq('id', id).select('id')).length > 0;
+}
+
+// Deletes the rows matching `where` (at least one filter is required).
+async function removeWhere(table, where) {
+  assertTable(table);
+  if (!Object.keys(where).length) throw new Error('removeWhere needs at least one filter');
+  if (matchesNothing(where)) return 0;
+  return check(table, await filter(db(table).delete(), table, where).select('id')).length;
+}
+
+async function count(table, where = {}) {
+  assertTable(table);
+  if (matchesNothing(where)) return 0;
+  const { count: n, error, status } = await filter(db(table).select('*', { count: 'exact', head: true }), table, where);
+  // A HEAD request has no body, so a failure can arrive with only a status code.
+  if (error || status >= 400 || n == null) {
+    throw new Error(`Database error (${TABLES[table]}): ${error?.message || `HTTP ${status}`}. Check SUPABASE_URL and that database/schema.sql was run.`);
+  }
+  return n;
+}
+
+// Deletes every row of a table (used by the reset script only).
+async function clear(table) {
+  assertTable(table);
+  check(table, await db(table).delete().not('id', 'is', null));
+}
+
+module.exports = { list, get, insert, update, remove, removeWhere, count, clear };

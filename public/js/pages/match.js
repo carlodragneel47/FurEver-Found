@@ -1,7 +1,8 @@
 import { $, $$, esc, formData } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { icon } from '../core/icons.js';
-import { initPublic } from '../core/layout.js';
+import { initPage } from '../core/layout.js';
+import { links } from '../core/links.js';
 import { LABELS, ageLabel, plural } from '../core/format.js';
 import { petMedia, scoreRing, reasonsList } from '../core/components.js';
 import { busy, errorBox, emptyState } from '../core/ui.js';
@@ -24,19 +25,19 @@ $$('.chips', form).forEach((g) => {
 
 results.innerHTML = `<div class="card">${emptyState({ ic: 'sparkles', title: 'Your matches will appear here', text: 'Answer the questions, then select <b>Show my matches</b>. Every result explains which rules affected its score.' })}</div>`;
 
-const me = await initPublic('match');
+const me = await initPage('match', { title: 'Find a Match', subtitle: 'Answer 10 questions and every available pet is scored with IF THEN rules' });
 
 let saved = null;
-if (me?.role === 'adopter' && me.preferences) saved = me.preferences;
+if (me?.preferences) saved = me.preferences;
 else { try { saved = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); } catch { saved = null; } }
 const initial = { ...DEFAULTS, ...Object.fromEntries(Object.entries(saved || {}).map(([k, v]) => [k, String(v)])) };
 for (const [k, v] of Object.entries(initial)) {
   const input = form.querySelector(`input[name="${k}"][value="${CSS.escape(v)}"]`) || form.querySelector(`input[name="${k}"]`);
   if (input) input.checked = true;
 }
-$('#save-note').innerHTML = me?.role === 'adopter'
-  ? 'Your answers are saved to your account and used to score the pets you view.'
-  : me ? '' : '<a href="/register">Create an account</a> to save your answers and attach them to applications.';
+$('#save-note').innerHTML = me
+  ? 'Your answers are saved to your account and used to score the pets you view. Your own listings are not included.'
+  : '<a href="/register?next=/match">Create an account</a> to save your answers and attach them to applications.';
 
 const mq = matchMedia('(max-width: 980px)');
 
@@ -49,18 +50,18 @@ function render(out) {
     return;
   }
   results.innerHTML = `
-    <div class="results-head"><h2>${plural(out.results.length, 'recommended pet')}</h2><a class="btn btn-soft btn-sm" href="/rules">${icon('info')}How scores work</a></div>
+    <div class="results-head"><h2>${plural(out.results.length, 'recommended pet')}</h2><a class="btn btn-soft btn-sm" href="${links.rules()}">${icon('info')}How scores work</a></div>
     <div class="stack">${out.results.map((r, i) => `
       <article class="card match-card">
-        <a href="/pet?id=${r.pet.id}" tabindex="-1" aria-hidden="true">${petMedia(r.pet)}</a>
+        <a href="${links.pet(r.pet.id)}" tabindex="-1" aria-hidden="true">${petMedia(r.pet)}</a>
         <div class="body">
           <div class="row-between" style="align-items:flex-start">
-            <div><span class="rank">#${i + 1} · ${esc(r.label)}</span><h3><a href="/pet?id=${r.pet.id}">${esc(r.pet.name)}</a></h3>
+            <div><span class="rank">#${i + 1} · ${esc(r.label)}</span><h3><a href="${links.pet(r.pet.id)}">${esc(r.pet.name)}</a></h3>
               <p class="small muted" style="margin:0">${esc(r.pet.breed || LABELS.species[r.pet.species])} · ${esc(LABELS.sex[r.pet.sex])} · ${esc(ageLabel(r.pet.ageMonths))} · ${esc(LABELS.size[r.pet.size])}</p></div>
             ${scoreRing(r.score)}
           </div>
           ${r.reasons.length ? reasonsList(r.reasons) : '<p class="small muted" style="margin-top:12px">No compatibility rules applied, so this is a neutral match.</p>'}
-          <a class="btn btn-soft btn-sm" style="margin-top:16px" href="/pet?id=${r.pet.id}">View profile and apply${icon('arrow-right')}</a>
+          <a class="btn btn-soft btn-sm" style="margin-top:16px" href="${links.pet(r.pet.id)}">View profile and apply${icon('arrow-right')}</a>
         </div>
       </article>`).join('')}${excluded}</div>`;
 }

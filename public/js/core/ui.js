@@ -26,9 +26,7 @@ export async function busy(btn, fn) {
 }
 
 export function errorBox(err) {
-  const r = err?.data?.readiness;
-  const items = r ? r.checks.filter((c) => !c.ok).map((c) => `<li>${esc(c.text)}</li>`).join('') : '';
-  return `<div class="alert alert-error" role="alert">${icon('triangle-alert')}<div>${esc(err?.message || 'Something went wrong')}${items ? `<ul>${items}</ul>` : ''}</div></div>`;
+  return `<div class="alert alert-error" role="alert">${icon('triangle-alert')}<div>${esc(err?.message || 'Something went wrong')}</div></div>`;
 }
 
 export const alertBox = (type, html, ic = 'info') => `<div class="alert alert-${type}">${icon(ic)}<div>${html}</div></div>`;

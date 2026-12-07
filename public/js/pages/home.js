@@ -16,7 +16,7 @@ try {
   const { pets } = await api('/pets?status=available');
   featured.innerHTML = pets.length
     ? pets.slice(0, 6).map((p) => petCard(p)).join('')
-    : `<div class="card full">${emptyState({ ic: 'paw-print', title: 'No pets listed right now', text: 'Please check back soon. New rescues are listed every week.' })}</div>`;
+    : `<div class="card full">${emptyState({ ic: 'paw-print', title: 'No pets listed right now', text: 'Please check back soon. New pets are posted every week.' })}</div>`;
 } catch (e) {
   featured.innerHTML = `<div class="full">${errorBox(e)}</div>`;
 }

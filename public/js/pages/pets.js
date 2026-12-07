@@ -1,6 +1,8 @@
 import { $ } from '../core/dom.js';
 import { api } from '../core/api.js';
-import { initPublic } from '../core/layout.js';
+import { initPage } from '../core/layout.js';
+import { icon } from '../core/icons.js';
+import { links } from '../core/links.js';
 import { petCard } from '../core/components.js';
 import { skeletonCards, emptyState, errorBox } from '../core/ui.js';
 import { plural } from '../core/format.js';
@@ -8,7 +10,11 @@ import { plural } from '../core/format.js';
 const form = $('#filters');
 const results = $('#results');
 results.innerHTML = skeletonCards(6);
-await initPublic('pets');
+await initPage('pets', {
+  title: 'Browse Pets',
+  subtitle: 'Dogs and cats posted by members of the community, each looking for a new home',
+  actions: `<a class="btn btn-primary btn-sm" href="${links.match()}">${icon('sparkles')}Get personalised matches</a>`,
+});
 
 // Pre-fill filters from the address bar (for example ?species=dog).
 for (const [k, v] of new URLSearchParams(location.search)) {
@@ -33,7 +39,7 @@ async function load() {
   const mine = ++seq;
   const qs = new URLSearchParams();
   for (const [k, v] of new FormData(form)) if (v && v !== 'any') qs.set(k, v);
-  history.replaceState(null, '', '/pets' + (qs.toString() ? '?' + qs : ''));
+  history.replaceState(null, '', links.pets(qs.toString() ? '?' + qs : ''));
   qs.set('status', 'available');
   results.setAttribute('aria-busy', 'true');
   try {

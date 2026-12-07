@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>Adoption Requests | Ampon</title>
+  <link rel="stylesheet" href="/css/pages/portal.css">
+  <script type="module" src="/js/pages/account/requests.js"></script>
+</head>
+<body class="portal" data-portal="account">
+  <!-- @include portal-top.html -->
+    <main class="content" id="content">
+      <div class="toolbar">
+        <div class="segmented" role="radiogroup" aria-label="Filter by status" id="status-filter">
+          <label><input type="radio" name="st" value="pending" checked><span>Waiting</span></label>
+          <label><input type="radio" name="st" value="approved"><span>Approved</span></label>
+          <label><input type="radio" name="st" value="rejected"><span>Declined</span></label>
+          <label><input type="radio" name="st" value="withdrawn"><span>Withdrawn</span></label>
+          <label><input type="radio" name="st" value="all"><span>All</span></label>
+        </div>
+        <div class="input-wrap"><svg class="icon"><use href="/img/icons.svg#i-search"></use></svg><input type="search" id="q" placeholder="Search applicant or pet" aria-label="Search requests"></div>
+      </div>
+      <section class="card card-pad">
+        <div class="table-wrap" id="apps-table"><div class="spinner" role="status" aria-label="Loading"></div></div>
+      </section>
+    </main>
+  <!-- @include portal-bottom.html -->
+</body>
+</html>

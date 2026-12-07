@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>Confirm Your Email | Ampon</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/css/pages/auth.css">
+  <script type="module" src="/js/pages/verify-email.js"></script>
+</head>
+<body class="auth">
+  <header id="site-header" class="site-header"></header>
+  <main class="container">
+    <div class="auth-card">
+      <div class="auth-visual">
+        <img src="/img/site/friends.jpg" alt="">
+        <div>
+          <h2>One last step</h2>
+          <p>Confirming your email keeps the community safe: adopters and owners share contact details after an approval.</p>
+          <ul>
+            <li><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-mail"></use></svg></span>Check your inbox and spam folder</li>
+            <li><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-clock"></use></svg></span>The code works for 15 minutes</li>
+            <li><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-shield-check"></use></svg></span>Never share the code with anyone</li>
+          </ul>
+        </div>
+      </div>
+      <div class="auth-form">
+        <span class="auth-badge"><svg class="icon"><use href="/img/icons.svg#i-mail"></use></svg></span>
+        <h1>Check your email</h1>
+        <p class="sub" id="sent-to">Enter the 6-digit code we emailed you to confirm your address.</p>
+        <div id="err" aria-live="assertive"></div>
+        <form id="form" class="stack" novalidate>
+          <div class="field hidden" id="email-field"><label for="email">Email address</label>
+            <div class="input-wrap"><svg class="icon"><use href="/img/icons.svg#i-mail"></use></svg><input type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com"></div></div>
+          <div class="field"><label for="code">Confirmation code</label>
+            <input type="text" id="code" name="code" class="code-input" required inputmode="numeric" pattern="\d{6}" autocomplete="one-time-code" placeholder="000000" aria-describedby="code-hint">
+            <span class="hint" id="code-hint">6 digits, from the email titled "Confirm your email for Ampon".</span></div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit" id="submit">Confirm email<svg class="icon"><use href="/img/icons.svg#i-arrow-right"></use></svg></button>
+        </form>
+        <p class="resend-row">Did not get it? <button type="button" class="link-btn" id="resend">Send a new code</button></p>
+        <p class="auth-alt">Wrong email? <a href="/register" id="alt-link">Sign up again</a></p>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

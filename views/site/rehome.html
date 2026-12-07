@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>Rehome a Pet | Ampon</title>
+  <meta name="description" content="Can no longer keep your pet, or rescued a stray? Post it on Ampon for free and choose the right home from the adoption requests you receive.">
+  <link rel="stylesheet" href="/css/pages/home.css">
+  <script type="module" src="/js/pages/rehome.js"></script>
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="container">
+    <div class="page-head">
+      <span class="eyebrow">Free for every member</span>
+      <h1>Rehome a pet the responsible way</h1>
+      <p>Moving, allergies, a change at home, or a stray you rescued? Post the pet on Ampon. Adopters who answered the match questionnaire see how well your pet fits their home, and you decide who adopts.</p>
+      <div class="hero-cta" style="margin-top:22px">
+        <a class="btn btn-primary btn-lg" href="/register?next=%2Faccount%2Flistings%3Fnew%3D1"><svg class="icon"><use href="/img/icons.svg#i-plus"></use></svg>Post a pet</a>
+        <a class="btn btn-soft btn-lg" href="/login?next=%2Faccount%2Flistings">I already have an account</a>
+      </div>
+    </div>
+
+    <section class="section-sm">
+      <div class="steps">
+        <div class="card step"><span class="ico ico-grad"><svg class="icon"><use href="/img/icons.svg#i-image"></use></svg></span><span class="n">Step 1</span><h3>Post your pet</h3><p>Add a photo, their personality, how they get along with children and other pets, and their health.</p></div>
+        <div class="card step"><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-sparkles"></use></svg></span><span class="n">Step 2</span><h3>Get matched</h3><p>The matching rules score your pet for every adopter, so the right families find them first.</p></div>
+        <div class="card step"><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-inbox"></use></svg></span><span class="n">Step 3</span><h3>Review requests</h3><p>See each applicant's household, reason for adopting and match score in Adoption Requests.</p></div>
+        <div class="card step"><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-heart-handshake"></use></svg></span><span class="n">Step 4</span><h3>Meet and approve</h3><p>Meet the family, then approve. You both receive each other's contact details for the handover.</p></div>
+      </div>
+    </section>
+
+    <section class="section-sm grid grid-2" id="rules">
+      <div class="card card-pad">
+        <div class="card-title" style="margin-bottom:14px"><span class="ico ico-success"><svg class="icon"><use href="/img/icons.svg#i-list-checks"></use></svg></span><h2 style="margin:0">Listing rules</h2></div>
+        <ul class="checks">
+          <li class="ok"><span class="mark"><svg class="icon"><use href="/img/icons.svg#i-check"></use></svg></span><span><b>Adoption is free.</b> Never ask for a fee, a deposit or "reservation" money.</span></li>
+          <li class="ok"><span class="mark"><svg class="icon"><use href="/img/icons.svg#i-check"></use></svg></span><span><b>Be honest.</b> Describe the pet's health and behaviour truthfully, including any special needs.</span></li>
+          <li class="ok"><span class="mark"><svg class="icon"><use href="/img/icons.svg#i-check"></use></svg></span><span><b>Use real photos</b> of the pet you are rehoming.</span></li>
+          <li class="ok"><span class="mark"><svg class="icon"><use href="/img/icons.svg#i-check"></use></svg></span><span><b>Keep it up to date.</b> Mark the pet as adopted once they have a new home.</span></li>
+        </ul>
+      </div>
+      <div class="card card-pad">
+        <div class="card-title" style="margin-bottom:14px"><span class="ico ico-danger"><svg class="icon"><use href="/img/icons.svg#i-flag"></use></svg></span><h2 style="margin:0">Keeping Ampon safe</h2></div>
+        <p class="muted" style="margin-top:0">Every member can report a listing that is fake, sells a pet, or shows signs of mistreatment. A listing reported by several members is hidden automatically.</p>
+        <p class="muted" style="margin-bottom:0">Each listing shows a <b>health checklist</b> (healthy, vaccinated, dewormed, spayed or neutered, behaviour with children known), so adopters know what to ask about when they meet you.</p>
+      </div>
+    </section>
+
+    <section class="section-sm" aria-labelledby="homes-title">
+      <div class="section-head"><div><span class="eyebrow">Happy endings</span><h2 id="homes-title">Recently found a home</h2><p>Pets posted on Ampon that now live with their new families.</p></div></div>
+      <div class="grid grid-3" id="adopted"></div>
+    </section>
+  </main>
+  <footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

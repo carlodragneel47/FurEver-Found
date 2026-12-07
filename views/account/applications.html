@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>My Applications | Ampon</title>
+  <link rel="stylesheet" href="/css/pages/portal.css">
+  <script type="module" src="/js/pages/account/applications.js"></script>
+</head>
+<body class="portal" data-portal="account">
+  <!-- @include portal-top.html -->
+    <main class="content" id="content">
+      <div class="toolbar">
+        <div class="segmented" role="radiogroup" aria-label="Filter applications" id="filter">
+          <label><input type="radio" name="f" value="all" checked><span>All</span></label>
+          <label><input type="radio" name="f" value="pending"><span>Pending</span></label>
+          <label><input type="radio" name="f" value="approved"><span>Approved</span></label>
+          <label><input type="radio" name="f" value="closed"><span>Closed</span></label>
+        </div>
+        <a class="btn btn-primary btn-sm" href="/account/pets"><svg class="icon"><use href="/img/icons.svg#i-plus"></use></svg>New application</a>
+      </div>
+      <div class="stack" id="list"><div class="spinner"></div></div>
+    </main>
+  <!-- @include portal-bottom.html -->
+</body>
+</html>

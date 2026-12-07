@@ -1,15 +1,15 @@
 /* Log in and sign up */
 body.auth main { display: grid; place-items: center; padding: 20px 0 40px; }
-.auth-card { display: grid; grid-template-columns: 1fr 1fr; width: min(1040px, 100%); padding: 16px; border-radius: 36px; background: var(--surface); box-shadow: var(--neu-lg); }
-.auth-visual { position: relative; overflow: hidden; min-height: 600px; border-radius: 26px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 34px; }
+.auth-card { display: grid; grid-template-columns: 1fr 1fr; width: min(1040px, 100%); padding: 16px; border-radius: 36px; background: var(--surface); box-shadow: var(--neu-lg); border: 1px solid var(--line); }
+.auth-visual { position: relative; overflow: hidden; min-height: 600px; border-radius: 26px; color: var(--cream); display: flex; flex-direction: column; justify-content: flex-end; padding: 34px; }
 .auth-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.auth-visual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 30, 70, 0) 30%, rgba(20, 30, 80, .78) 100%); }
+.auth-visual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(60, 57, 48, 0) 28%, rgba(54, 51, 43, .88) 100%); }
 .auth-visual > div { position: relative; z-index: 1; }
-.auth-visual h2 { color: #fff; font-size: 1.6rem; margin-bottom: 10px; }
+.auth-visual h2 { color: var(--cream); font-size: 1.6rem; margin-bottom: 10px; }
 .auth-visual p { opacity: .9; margin: 0 0 20px; font-size: .95rem; }
 .auth-visual ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: .88rem; font-weight: 600; }
 .auth-visual li { display: flex; align-items: center; gap: 10px; }
-.auth-visual li .ico { width: 30px; height: 30px; border-radius: 10px; background: rgba(255, 255, 255, .18); box-shadow: none; color: #fff; backdrop-filter: blur(6px); }
+.auth-visual li .ico { width: 30px; height: 30px; border-radius: 10px; background: rgba(247, 211, 39, .2); border-color: rgba(247, 211, 39, .35); box-shadow: none; color: var(--sunflower); backdrop-filter: blur(6px); }
 .auth-visual li .ico .icon { width: 15px; height: 15px; }
 .auth-form { padding: 46px 48px; display: flex; flex-direction: column; justify-content: center; }
 .auth-form h1 { font-size: 2rem; margin-bottom: 6px; }
@@ -17,6 +17,17 @@ body.auth main { display: grid; place-items: center; padding: 20px 0 40px; }
 .auth-form .btn-primary { margin-top: 8px; }
 .auth-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .86rem; }
 .auth-alt { margin: 26px 0 0; text-align: center; font-size: .9rem; color: var(--muted); }
+
+/* Email code steps (confirm email, reset password) */
+.auth-badge { width: 56px; height: 56px; margin-bottom: 18px; border-radius: 18px; display: grid; place-items: center; background: var(--butter); color: var(--on-accent); box-shadow: var(--glow); }
+.auth-badge .icon { width: 26px; height: 26px; }
+.code-input { min-height: 64px; padding: 10px 0 10px .55em; text-align: center; font-size: 1.9rem; font-weight: 700; letter-spacing: .55em; font-variant-numeric: tabular-nums; }
+.code-input::placeholder { color: var(--line-2); letter-spacing: .55em; }
+.code-input[aria-invalid=true] { border-color: rgba(194, 65, 58, .55); }
+.resend-row { margin: 18px 0 0; text-align: center; font-size: .88rem; color: var(--muted); }
+.resend-row .link-btn[disabled] { color: var(--faint); cursor: default; text-decoration: none; }
+.step-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--primary-soft); box-shadow: inset 0 0 0 1px rgba(208, 168, 35, .45); font-size: .88rem; }
+.step-note b { overflow-wrap: anywhere; }
 .auth-alt a { font-weight: 600; }
 @media (max-width: 880px) { .auth-card { grid-template-columns: 1fr; max-width: 520px; } .auth-visual { min-height: 220px; } .auth-visual ul { display: none; } .auth-form { padding: 34px 22px 26px; } }
 @media (max-width: 480px) { .auth-card { border-radius: 28px; padding: 10px; } .auth-visual { padding: 24px; } }

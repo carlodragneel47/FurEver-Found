@@ -1,16 +1,17 @@
 // Page frames. initPublic() renders the website header/footer; initPortal()
-// renders the sidebar shell used by the adopter account and the admin console.
+// renders the sidebar shell of the member dashboard.
 import { $, $$, esc } from './dom.js';
 import { api } from './api.js';
 import { icon } from './icons.js';
 import { avatar } from './components.js';
-import { firstName, LABELS } from './format.js';
+import { firstName, fmtDate } from './format.js';
 import { toast } from './ui.js';
+import { inPortal } from './links.js';
 
 const SITE = 'Ampon';
 let me;
 
-export async function getMe() {
+async function getMe() {
   if (me !== undefined) return me;
   try { me = (await api('/auth/me')).user; } catch { me = null; }
   return me;
@@ -21,8 +22,8 @@ export async function logout() {
   catch (err) { toast(err.message || 'Could not log out. Please try again.', 'error'); }
 }
 
-const brand = (href = '/') => `<a class="brand" href="${href}"><span class="brand-mark">${icon('paw-print')}</span><span><span class="brand-name">${SITE}</span><span class="brand-sub">Pet Adoption Center</span></span></a>`;
-const portalHome = (user) => (user.role === 'admin' ? '/admin/' : '/account/');
+const brand = (href = '/') => `<a class="brand" href="${href}"><span class="brand-mark">${icon('paw-print')}</span><span><span class="brand-name">${SITE}</span><span class="brand-sub">Pet Adoption Community</span></span></a>`;
+const HOME = '/account/';
 
 // ------------------------------------------------------------------ public site
 const PUBLIC_NAV = [
@@ -30,19 +31,21 @@ const PUBLIC_NAV = [
   ['pets', '/pets', 'Adopt a Pet', 'paw-print'],
   ['match', '/match', 'Find a Match', 'sparkles'],
   ['rules', '/rules', 'How It Works', 'list-checks'],
-  ['care', '/care', 'Rescue and Care', 'stethoscope'],
+  ['rehome', '/rehome', 'Rehome a Pet', 'heart-handshake'],
 ];
 
 function renderHeader(active, user) {
   const header = $('#site-header');
   if (!header) return;
   const links = PUBLIC_NAV.map(([key, href, text, ic]) => `<a href="${href}" class="${active === key ? 'active' : ''}" ${active === key ? 'aria-current="page"' : ''}>${icon(ic)}<span>${text}</span></a>`).join('');
+  // Log in and Sign up share one style; the one for the current page is highlighted.
+  const current = (key) => (active === key ? ' active" aria-current="page' : '');
   const actions = user
-    ? `<a class="user-pill" href="${portalHome(user)}">${avatar(user.name)}<span class="hide-sm">${user.role === 'admin' ? 'Admin Console' : esc(firstName(user.name))}</span></a>`
-    : `<a class="btn btn-ghost btn-sm hide-sm" href="/login">${icon('log-in')}Log in</a><a class="btn btn-primary btn-sm" href="/register">Sign up</a>`;
+    ? `<a class="user-pill" href="${HOME}">${avatar(user.name)}<span class="hide-sm">${esc(firstName(user.name))}</span></a>`
+    : `<a class="auth-btn hide-sm${current('login')}" href="/login">${icon('log-in')}<span>Log in</span></a><a class="auth-btn${current('register')}" href="/register">${icon('user-plus')}<span>Sign up</span></a>`;
   const mobileExtra = user
-    ? `<hr><a href="${portalHome(user)}">${icon('layout-dashboard')}${user.role === 'admin' ? 'Admin Console' : 'My Account'}</a><a href="#" data-logout>${icon('log-out')}Log out</a>`
-    : `<hr><a href="/login">${icon('log-in')}Log in</a><a href="/register">${icon('user-plus')}Create an account</a>`;
+    ? `<hr><a href="${HOME}">${icon('layout-dashboard')}My Dashboard</a><a href="#" data-logout>${icon('log-out')}Log out</a>`
+    : `<hr><a class="${current('login')}" href="/login">${icon('log-in')}Log in</a><a class="${current('register')}" href="/register">${icon('user-plus')}Create an account</a>`;
 
   header.className = 'site-header';
   header.innerHTML = `<div class="container" style="position:relative">
@@ -76,12 +79,12 @@ function renderFooter() {
   f.className = 'site-footer';
   f.innerHTML = `<div class="container">
     <div class="footer-card">
-      <div>${brand()}<p>A web based pet adoption system with rule based matching for the rescued dogs and cats of Santa Maria, Bulacan.</p></div>
+      <div>${brand()}<p>A community pet adoption platform with rule based matching for the dogs and cats of Santa Maria, Bulacan.</p></div>
       <div><h4>Adopt</h4><ul><li><a href="/pets">Browse pets</a></li><li><a href="/match">Find a match</a></li><li><a href="/rules">How matching works</a></li></ul></div>
-      <div><h4>Shelter</h4><ul><li><a href="/care">Animals in care</a></li><li><a href="/care#adopted">Happy endings</a></li></ul></div>
-      <div><h4>Account</h4><ul><li><a href="/login">Log in</a></li><li><a href="/register">Create an account</a></li><li><a href="/account/">My account</a></li></ul></div>
+      <div><h4>Rehome</h4><ul><li><a href="/rehome">Rehome a pet</a></li><li><a href="/rehome#rules">Listing rules</a></li></ul></div>
+      <div><h4>Account</h4><ul><li><a href="/login">Log in</a></li><li><a href="/register">Create an account</a></li><li><a href="/account/">My dashboard</a></li></ul></div>
     </div>
-    <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${SITE} Pet Adoption Center, Santa Maria, Bulacan</span><span>Thesis project, PUP Santa Maria Bulacan Campus, BS Information Technology</span></div>
+    <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${SITE} Pet Adoption Community, Santa Maria, Bulacan</span><span>Thesis project, PUP Santa Maria Bulacan Campus, BS Information Technology</span></div>
   </div>`;
 }
 
@@ -92,55 +95,50 @@ export async function initPublic(active) {
   return user;
 }
 
-// ------------------------------------------------------------------ portals
-const PORTALS = {
-  admin: {
-    label: 'Admin Console',
-    sections: [
-      ['Manage', [
-        ['overview', '/admin/', 'Overview', 'layout-dashboard'],
-        ['pets', '/admin/pets', 'Pets and Care', 'paw-print'],
-        ['applications', '/admin/applications', 'Applications', 'clipboard-list'],
-        ['users', '/admin/users', 'Users', 'users'],
-        ['logs', '/admin/logs', 'System Logs', 'scroll-text'],
-      ]],
-      ['Account', [
-        ['profile', '/admin/profile', 'Profile and Security', 'user'],
-        ['site', '/', 'View Website', 'globe'],
-      ]],
-    ],
-  },
-  adopter: {
-    label: 'My Account',
-    sections: [
-      ['Account', [
-        ['overview', '/account/', 'Overview', 'layout-dashboard'],
-        ['applications', '/account/applications', 'My Applications', 'clipboard-list'],
-        ['profile', '/account/profile', 'Profile and Security', 'user'],
-      ]],
-      ['Explore', [
-        ['match', '/match', 'Match Questionnaire', 'sparkles'],
-        ['pets', '/pets', 'Browse Pets', 'paw-print'],
-        ['site', '/', 'View Website', 'globe'],
-      ]],
-    ],
-  },
-};
+// ------------------------------------------------------------------ dashboard
+// Logged-in members work entirely inside the dashboard: every page they need
+// is in this sidebar, so they never land on the public website.
+const SECTIONS = [
+  ['Overview', [
+    ['overview', '/account/', 'Dashboard', 'layout-dashboard'],
+  ]],
+  ['Adopt', [
+    ['pets', '/account/pets', 'Browse Pets', 'paw-print'],
+    ['match', '/account/match', 'Find a Match', 'sparkles'],
+    ['applications', '/account/applications', 'My Applications', 'clipboard-list'],
+  ]],
+  ['Rehome', [
+    ['listings', '/account/listings', 'My Listings', 'house'],
+    ['requests', '/account/requests', 'Adoption Requests', 'inbox'],
+  ]],
+  ['Help', [
+    ['rules', '/account/rules', 'How Matching Works', 'list-checks'],
+  ]],
+];
+// Profile and Security is the member card at the bottom of the sidebar.
 
-export async function initPortal(role, { active, title, subtitle = '', actions = '' }) {
+// For the pages shared by the website and the dashboard (browse pets, pet
+// profile, match, rules): renders the frame of the area the page is in.
+export async function initPage(active, { title, subtitle = '', actions = '' } = {}) {
+  if (!inPortal) return initPublic(active);
+  return initPortal({ active, title, subtitle, actions });
+}
+
+export async function initPortal({ active, title, subtitle = '', actions = '' }) {
   const user = await getMe();
   if (!user) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return null; }
-  if (user.role !== role) { location.href = portalHome(user); return null; }
-  const cfg = PORTALS[role];
-  document.title = `${title} | ${SITE} ${cfg.label}`;
+  document.title = `${title} | ${SITE}`;
 
-  const nav = cfg.sections.map(([heading, items]) => `
+  const nav = SECTIONS.map(([heading, items]) => `
     <div class="side-label">${heading}</div>
-    <nav class="side-nav" aria-label="${heading}">${items.map(([key, href, text, ic]) => `<a href="${href}" class="${active === key ? 'active' : ''}" ${active === key ? 'aria-current="page"' : ''}><span class="ico">${icon(ic)}</span><span>${text}</span>${key === 'applications' && role === 'admin' ? '<span class="count hidden" id="pending-count"></span>' : ''}</a>`).join('')}</nav>`).join('');
+    <nav class="side-nav" aria-label="${heading}">${items.map(([key, href, text, ic]) => `<a href="${href}" class="${active === key ? 'active' : ''}" ${active === key ? 'aria-current="page"' : ''}><span class="ico">${icon(ic)}</span><span>${text}</span>${key === 'requests' ? '<span class="count hidden" id="pending-count"></span>' : ''}</a>`).join('')}</nav>`).join('');
 
-  $('#sidebar').innerHTML = `${brand(portalHome(user))}${nav}
+  // The menu scrolls on short screens; the brand and the member card with
+  // Log out stay pinned at the top and bottom.
+  $('#sidebar').innerHTML = `${brand(HOME)}<div class="side-scroll">${nav}</div>
     <div class="side-foot">
-      <div class="side-user">${avatar(user.name)}<div><b>${esc(user.name)}</b><span>${esc(LABELS.role[user.role])}</span></div></div>
+      <a class="side-user${active === 'profile' ? ' active' : ''}" href="/account/profile" ${active === 'profile' ? 'aria-current="page"' : ''} title="Member since ${esc(fmtDate(user.createdAt))}">
+        ${avatar(user.name)}<div><b>${esc(user.name)}</b><span>Profile and Security</span></div>${icon('settings')}</a>
       <div class="side-nav"><button type="button" data-logout><span class="ico">${icon('log-out')}</span><span>Log out</span></button></div>
     </div>`;
   $('#topbar').innerHTML = `
@@ -149,7 +147,7 @@ export async function initPortal(role, { active, title, subtitle = '', actions =
     <div class="spacer"></div>
     <div class="row" id="topbar-actions">${actions}</div>`;
   const foot = $('.portal-foot');
-  if (foot) foot.textContent = `© ${new Date().getFullYear()} ${SITE} Pet Adoption Center`;
+  if (foot) foot.textContent = `© ${new Date().getFullYear()} ${SITE} Pet Adoption Community`;
 
   // Off-canvas sidebar on small screens.
   const sidebar = $('#sidebar'); const overlay = $('.shell-overlay'); const btn = $('.menu-btn', $('#topbar'));
@@ -158,12 +156,17 @@ export async function initPortal(role, { active, title, subtitle = '', actions =
   overlay?.addEventListener('click', () => setOpen(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
   $$('[data-logout]', sidebar).forEach((b) => b.addEventListener('click', logout));
-
-  if (role === 'admin') {
-    api('/admin/applications?status=pending').then(({ applications }) => {
-      const c = $('#pending-count');
-      if (c && applications.length) { c.textContent = applications.length; c.classList.remove('hidden'); c.setAttribute('aria-label', `${applications.length} pending`); }
-    }).catch(() => {});
-  }
+  refreshRequestCount();
   return user;
+}
+
+// Number of adoption requests waiting for the member's decision, in the sidebar.
+export function refreshRequestCount() {
+  api('/applications/received?status=pending').then(({ applications }) => {
+    const c = $('#pending-count');
+    if (!c) return;
+    c.textContent = applications.length;
+    c.classList.toggle('hidden', !applications.length);
+    c.setAttribute('aria-label', `${applications.length} waiting for your decision`);
+  }).catch(() => {});
 }

@@ -4,15 +4,14 @@ export const LABELS = {
   sex: { male: 'Male', female: 'Female' },
   size: { small: 'Small', medium: 'Medium', large: 'Large' },
   energy: { low: 'Low', moderate: 'Moderate', high: 'High' },
-  status: { rescued: 'Rescued', rehabilitation: 'In rehabilitation', available: 'Available', adopted: 'Adopted' },
-  healthStatus: { healthy: 'Healthy', recovering: 'Recovering', under_treatment: 'Under treatment', critical: 'Critical' },
+  status: { available: 'Available', adopted: 'Adopted' },
+  healthStatus: { healthy: 'Healthy', recovering: 'Recovering', under_treatment: 'Under treatment' },
   aloneTolerance: { low: 'Under 4 hours', medium: '4 to 8 hours', high: '8 hours or more' },
   training: { none: 'Not yet trained', basic: 'Basic commands', trained: 'House trained' },
   appStatus: { pending: 'Pending review', approved: 'Approved', rejected: 'Not approved', withdrawn: 'Withdrawn' },
-  careType: { checkup: 'Check up', vaccination: 'Vaccination', deworming: 'Deworming', treatment: 'Treatment', surgery: 'Surgery', grooming: 'Grooming', behavior: 'Behaviour assessment', note: 'Note' },
   ageGroup: { young: 'Young', adult: 'Adult', senior: 'Senior' },
   yesNo: { yes: 'Yes', no: 'No', unknown: 'Not yet assessed' },
-  role: { admin: 'Administrator', adopter: 'Adopter' },
+  reportReason: { selling: 'Asking for money or selling the pet', fake: 'Fake or misleading listing', mistreatment: 'Signs of neglect or mistreatment', inappropriate: 'Offensive or inappropriate content', other: 'Something else' },
 };
 
 export const PREF_LABELS = {
