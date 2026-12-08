@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>Messages | FurEver Found</title>
+  <link rel="stylesheet" href="/css/pages/portal.css">
+  <link rel="stylesheet" href="/css/pages/messages.css">
+  <script type="module" src="/js/pages/account/messages.js"></script>
+</head>
+<body class="portal" data-portal="account">
+  <!-- @include portal-top.html -->
+    <main class="content" id="content">
+      <div class="card chat-shell" id="chat-shell">
+        <aside class="chat-list" aria-label="Conversations">
+          <div class="chat-list-head"><div class="input-wrap"><svg class="icon"><use href="/img/icons.svg#i-search"></use></svg><input type="search" id="chat-q" placeholder="Search name or pet" aria-label="Search conversations"></div></div>
+          <div class="chat-items" id="chat-items"><div class="spinner" role="status" aria-label="Loading"></div></div>
+        </aside>
+        <section class="chat-pane" id="chat-pane" aria-label="Conversation"></section>
+      </div>
+    </main>
+  <!-- @include portal-bottom.html -->
+</body>
+</html>

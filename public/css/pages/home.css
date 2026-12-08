@@ -4,6 +4,7 @@
 .hero h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); font-weight: 600; line-height: 1.06; letter-spacing: -.025em; margin-bottom: 20px; }
 .hero .lead { max-width: 34em; margin-bottom: 30px; }
 .hero-cta { display: flex; gap: 14px; flex-wrap: wrap; }
+@media (max-width: 520px) { .hero-cta { gap: 10px; } .hero-cta > .btn { flex: 1 1 100%; } }
 .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 38px; max-width: 520px; }
 .hero-stat { padding: 16px 18px; border-radius: 20px; background: var(--surface); box-shadow: var(--neu-sm); border: 1px solid var(--line); }
 .hero-stat b { display: block; font-family: var(--font-display); font-size: 1.85rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }

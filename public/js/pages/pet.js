@@ -106,7 +106,7 @@ function ownerActions(pet, pending, approvedAdopter) {
       : 'You marked this pet as adopted, so the listing is locked and can no longer be edited. If that was a mistake, you can list the pet again.';
     return `<div class="card card-pad stack-sm">
       ${alertBox('success', `<b>${esc(pet.name)} found a home.</b> ${how}`, 'lock')}
-      <div class="row" style="gap:10px">
+      <div class="row btn-row" style="gap:10px">
         ${approvedAdopter ? '' : `<button type="button" class="btn btn-soft btn-sm" id="relist-btn">${icon('undo-2')}List again</button>`}
         <button type="button" class="btn btn-danger btn-sm" id="remove-btn">${icon('trash-2')}Remove</button>
       </div>
@@ -117,7 +117,7 @@ function ownerActions(pet, pending, approvedAdopter) {
     : `<p class="small muted" style="margin:0">No adoption requests waiting. Listed ${esc(timeAgo(pet.createdAt).toLowerCase())}, viewed ${pet.views || 0} times.</p>`;
   return `<div class="card card-pad stack-sm">
     ${requests}
-    <div class="row" style="gap:10px">
+    <div class="row btn-row" style="gap:10px">
       <button type="button" class="btn btn-soft btn-sm" id="edit-btn">${icon('pencil')}Edit listing</button>
       ${pet.status === 'available' ? `<button type="button" class="btn btn-soft btn-sm" id="adopted-btn">${icon('heart-handshake')}Mark as adopted</button>` : ''}
       <button type="button" class="btn btn-danger btn-sm" id="remove-btn">${icon('trash-2')}Remove</button>

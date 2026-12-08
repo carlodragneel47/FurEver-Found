@@ -1,7 +1,7 @@
 // Profile and Security: personal details, password and deleting the account.
 import { $, esc, formData } from '../core/dom.js';
 import { api } from '../core/api.js';
-import { initPortal } from '../core/layout.js';
+import { initPortal, updateAccount } from '../core/layout.js';
 import { avatar } from '../core/components.js';
 import { icon } from '../core/icons.js';
 import { fmtDate } from '../core/format.js';
@@ -21,9 +21,8 @@ function header(user) {
         ${user.avatar ? `<button type="button" class="btn btn-soft btn-sm" data-avatar-remove>${icon('trash-2')}Remove</button>` : ''}
       </div>
     </div>`;
-  // The same picture in the sidebar.
-  const side = $('.side-user .avatar');
-  if (side) side.outerHTML = avatar(user.name, '', user.avatar);
+  // The same name and picture in the top bar.
+  updateAccount(user);
 }
 
 // Profile picture: cropped to the centre square and shrunk in the browser, so
@@ -98,8 +97,6 @@ function setup(user) {
       try {
         const { user: updated } = await api('/auth/profile', { method: 'PUT', body: formData(pf) });
         header(updated);
-        const sideName = document.querySelector('.side-user b');
-        if (sideName) sideName.textContent = updated.name;
         toast('Your profile was saved');
       } catch (err) { $('#profile-msg').innerHTML = errorBox(err); }
     });

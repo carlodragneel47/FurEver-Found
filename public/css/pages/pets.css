@@ -11,6 +11,10 @@
   .filters { position: static; display: none; }
   .filters.open { display: block; }
   .filter-toggle { display: inline-flex; }
+  .browse { gap: 16px; }
+  .browse > section { display: contents; }
+  .results-bar { order: -1; margin-bottom: 0; }
+  .filter-toggle[aria-expanded="true"] { background: var(--primary-soft); box-shadow: inset 0 0 0 1.5px var(--gold); }
 }
 
 /* profile */
@@ -28,5 +32,15 @@
 .compat .no .ico { color: var(--danger); }
 .compat .unknown .ico { color: var(--faint); }
 .match-box { display: flex; gap: 20px; align-items: center; }
-@media (max-width: 900px) { .profile { grid-template-columns: minmax(0, 1fr); } .profile-media { position: static; } }
+/* Phones and tablets: one column in a useful order. Photo, name, apply button,
+   compatibility and owner, then the rest of the details. */
+@media (max-width: 900px) {
+  .profile { display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
+  .profile > .profile-media, .profile > .stack { display: contents; }
+  .profile > .profile-media > *, .profile > .stack > * { margin-top: 0; }
+  .profile-photo { order: -5; }
+  .profile-title { order: -4; }
+  .profile #action { order: -3; }
+  .profile > .profile-media > :not(.profile-photo) { order: -2; }
+}
 @media (max-width: 480px) { .compat { gap: 8px; } .compat > div { padding: 14px 6px; } }

@@ -5,24 +5,28 @@ const { admin } = require('../lib/supabase');
 
 // The app calls the accounts table "users"; in Supabase it is public.profiles
 // (linked to Supabase Auth's auth.users).
-const TABLES = { users: 'profiles', pets: 'pets', applications: 'applications', reports: 'reports', emailCodes: 'email_codes', notifications: 'notifications', logs: 'logs' };
+const TABLES = { users: 'profiles', pets: 'pets', applications: 'applications', reports: 'reports', emailCodes: 'email_codes', notifications: 'notifications', messages: 'messages', userBlocks: 'user_blocks', logs: 'logs' };
 
 // Whitelisted columns per table. Only these are ever written, so extra fields
 // (for example computed "healthChecklist") never reach the database.
 const COLUMNS = {
-  users: ['id', 'name', 'email', 'phone', 'address', 'preferences', 'emailNotifications', 'avatar', 'createdAt'],
+  users: ['id', 'name', 'email', 'phone', 'address', 'preferences', 'emailNotifications', 'avatar', 'messagesCheckedAt', 'createdAt'],
   pets: ['ownerId', 'name', 'species', 'breed', 'sex', 'ageMonths', 'size', 'color', 'energy', 'temperament',
     'goodWithKids', 'goodWithDogs', 'goodWithCats', 'needsYard', 'aloneTolerance', 'training',
     'specialNeeds', 'specialNeedsNotes', 'healthStatus', 'vaccinated', 'dewormed', 'neutered',
     'status', 'location', 'description', 'photo', 'views', 'hiddenAt', 'createdAt', 'updatedAt'],
   applications: ['userId', 'petId', 'phone', 'address', 'reason', 'homeVisitOk', 'matchScore',
-    'status', 'ownerNote', 'createdAt', 'updatedAt'],
+    'status', 'ownerNote', 'createdAt', 'updatedAt', 'applicantReadId', 'ownerReadId', 'applicantReadAt', 'ownerReadAt',
+    'applicantDeletedAt', 'ownerDeletedAt'],
   reports: ['petId', 'reporterId', 'reason', 'details', 'createdAt'],
   emailCodes: ['email', 'purpose', 'codeHash', 'attempts', 'expiresAt', 'createdAt'],
   notifications: ['userId', 'type', 'title', 'body', 'link', 'readAt', 'createdAt'],
+  messages: ['applicationId', 'senderId', 'kind', 'body', 'createdAt'],
+  userBlocks: ['userId', 'targetId', 'kind', 'createdAt'],
   logs: ['userId', 'action', 'details', 'createdAt'],
 };
-const TIMESTAMP_COLS = new Set(['created_at', 'updated_at', 'hidden_at', 'expires_at', 'read_at']);
+const TIMESTAMP_COLS = new Set(['created_at', 'updated_at', 'hidden_at', 'expires_at', 'read_at',
+  'applicant_read_at', 'owner_read_at', 'last_at', 'applicant_deleted_at', 'owner_deleted_at', 'messages_checked_at']);
 const PAGE = 1000; // Supabase returns at most 1000 rows per request
 
 const toSnake = (s) => s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -160,10 +164,17 @@ async function lastId(table, where = {}) {
   return rows[0]?.id ?? 0;
 }
 
+// Calls a database function from database/schema.sql (camelCase rows back).
+async function rpc(fn, args) {
+  const { data, error } = await admin().rpc(fn, args);
+  if (error) throw new Error(`Database error (${fn}): ${error.message}`);
+  return (data || []).map(fromDb);
+}
+
 // Deletes every row of a table (used by the reset script only).
 async function clear(table) {
   assertTable(table);
   check(table, await db(table).delete().not('id', 'is', null));
 }
 
-module.exports = { list, recent, get, insert, update, updateWhere, remove, removeWhere, count, lastId, clear };
+module.exports = { list, recent, get, insert, update, updateWhere, remove, removeWhere, count, lastId, rpc, clear };

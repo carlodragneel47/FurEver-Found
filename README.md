@@ -232,6 +232,23 @@ the `notifications` table; see [src/services/notifications.js](src/services/noti
 address (for example `https://furever-found.onrender.com`) if the links in the emails should
 point somewhere other than the address the request came in on.
 
+**Messages (chat)**: every adoption request is also a conversation between the applicant and
+the member who posted the pet, under **Messages** in the dashboard. It opens with the applicant's
+reason for adopting, shows the pet and its status, and records what happens to the request
+(approved, declined, withdrawn) as short update lines. Declined and withdrawn conversations become
+read-only. The open conversation checks for new messages every 2 seconds. New messages show as
+an unread count in the top bar (with a toast on other pages), one bell notification per
+conversation until it is read, and one email per conversation if it is still unread 3 minutes
+later (`MESSAGE_EMAIL_DELAY_SECONDS`; members can turn emails off on their Profile page).
+Your messages show **Sent**, **Delivered** (the other person's open page received it) or **Seen**.
+The ⋮ menu of a conversation can **ignore** the other person (their messages arrive without any
+notification or unread count), **block** them (neither can message the other, and they cannot
+request the member's pets), or **delete** the conversation: it disappears for that member and a
+waiting request is cancelled (withdrawn by the applicant, declined by the owner). An approved
+adoption cannot be deleted this way.
+See [src/services/messages.js](src/services/messages.js) and
+[public/js/pages/account/messages.js](public/js/pages/account/messages.js).
+
 **System log records** (Chapter 3, Research Instrument): log ins, registrations, profile views,
 searches and filters, matching runs, listings, applications, decisions and reports are recorded
 in the `logs` table. View or export them in the Supabase dashboard (**Table Editor → logs →

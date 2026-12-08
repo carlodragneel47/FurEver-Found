@@ -11,6 +11,7 @@ const listings = require('../services/listings');
 const { withUploadedPhoto, removePhoto } = require('../services/photos');
 const { logActivity } = require('../services/activity-log');
 const { notify, declined } = require('../services/notifications');
+const messages = require('../services/messages');
 const { requireAuth } = require('../middleware/auth');
 const { uploadPetPhoto } = require('../middleware/upload');
 
@@ -160,6 +161,7 @@ router.put('/:id', requireAuth, uploadPetPhoto, asyncHandler(async (req, res) =>
     const closed = [];
     for (const a of await store.list('applications', { petId: pet.id, status: 'pending' })) {
       await store.update('applications', a.id, { status: 'rejected', ownerNote: `${pet.name} has already found a home.`, updatedAt: now() });
+      await messages.systemMessage(a.id, req.user.id, `${pet.name} has already found a home, so this request was closed.`);
       closed.push(declined(a.userId, pet, `${pet.name} has already found a home, so your request was closed. Thank you for offering a home; there are more pets waiting for one.`));
     }
     await notify(req, closed);

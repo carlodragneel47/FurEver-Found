@@ -85,60 +85,77 @@
 @media (max-width: 860px) { .footer-card { grid-template-columns: 1fr 1fr; } .footer-card > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 480px) { .footer-card { padding: 26px; grid-template-columns: minmax(0, 1fr); } }
 
-/* ------------------------------------------------------------- portal shell */
+/* ------------------------------------------------------------- dashboard frame
+   Logged-in members: a top bar (logo, menu, bell, account) over the page. */
 body.portal { display: block; }
-.shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 28px; max-width: 1480px; margin: 0 auto; padding: 20px; min-height: 100vh; }
-.sidebar { position: sticky; top: 20px; align-self: start; height: calc(100vh - 40px); display: flex; flex-direction: column; gap: 12px; padding: 20px 16px; border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--neu); border: 1px solid var(--line); }
-.sidebar .brand { flex: none; padding: 2px 6px 6px; }
-/* The menu scrolls when the screen is short; brand and Log out stay visible. */
-.side-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; margin: 0 -8px; padding: 0 8px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
-.side-label { padding: 10px 12px 2px; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
-.side-label:first-child { padding-top: 0; }
-.side-nav { display: grid; gap: 2px; }
-.side-nav a, .side-nav button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 12px 6px 6px; border: 0; border-radius: 14px; background: none; color: var(--ink-2); font: 600 .9rem var(--font); text-align: left; cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; }
-.side-nav .ico { width: 34px; height: 34px; border-radius: 11px; box-shadow: none; background: transparent; border-color: transparent; color: var(--faint); transition: all .2s; }
-.side-nav .ico .icon { width: 18px; height: 18px; }
-.side-nav a:hover, .side-nav button:hover { color: var(--ink); }
-.side-nav a:hover, .side-nav button:hover { background: var(--bg-2); }
-.side-nav a:hover .ico, .side-nav button:hover .ico { color: var(--primary); }
-.side-nav a.active { color: var(--ink); background: var(--primary-soft); box-shadow: inset 0 0 0 1px rgba(208, 168, 35, .55); }
-.side-nav a.active .ico { background: var(--accent); color: var(--on-accent); box-shadow: var(--glow); }
-.side-nav .count { margin-left: auto; min-width: 24px; padding: 2px 8px; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-size: .72rem; font-weight: 700; text-align: center; }
-.side-foot { flex: none; display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
-.side-user { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: var(--surface-2); box-shadow: var(--neu-inset-sm); color: var(--ink); transition: background .2s, box-shadow .2s; }
-.side-user > .icon { margin-left: auto; width: 18px; height: 18px; color: var(--faint); transition: color .2s, transform .3s var(--ease); }
-.side-user:hover { color: var(--ink); background: var(--bg-2); }
-.side-user:hover > .icon { color: var(--primary); transform: rotate(45deg); }
-.side-user.active { background: var(--primary-soft); box-shadow: inset 0 0 0 1px rgba(208, 168, 35, .55); }
-.side-user.active > .icon { color: var(--primary); }
-.side-user > div b { display: block; font-size: .86rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-user > div span { display: block; font-size: .74rem; color: var(--muted); }
-.side-user > div { min-width: 0; }
+.app-header { position: sticky; top: 0; z-index: 60; background: rgba(251, 251, 245, .88); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
+.app-bar { display: flex; align-items: center; gap: 20px; max-width: 1480px; height: 68px; margin: 0 auto; padding: 0 24px; }
+.app-bar .brand-mark { width: 38px; height: 38px; border-radius: 13px; }
+.app-bar .brand-mark .icon { width: 19px; height: 19px; }
+.app-bar .brand-name { font-size: 1.15rem; }
+.app-bar .brand-sub { display: none; }
 
+/* The menu: plain text links; the current page is underlined in gold. */
+.app-nav { display: flex; align-items: stretch; gap: 2px; height: 100%; margin-right: auto; }
+.app-nav a { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--muted); font-size: .88rem; font-weight: 600; white-space: nowrap; transition: color .2s; }
+.app-nav a:hover { color: var(--ink); }
+.app-nav a.active { color: var(--ink); }
+.app-nav a.active::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--gold); }
+.app-nav .icon { display: none; }
+.count { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--danger); color: var(--white); font-size: .68rem; font-weight: 700; line-height: 18px; text-align: center; }
+
+.app-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.app-menu-btn { display: none; }
+
+/* Account: the member's picture opens Profile, Help and Log out. */
+.account { position: relative; }
+.account-btn { display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px 3px 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: 600 .86rem var(--font); cursor: pointer; transition: border-color .2s; }
+.account-btn:hover, .account-btn[aria-expanded="true"] { border-color: var(--gold); }
+.account-btn .avatar { width: 34px; height: 34px; border-radius: 50%; font-size: .78rem; box-shadow: none; }
+.account-btn > .icon { width: 16px; height: 16px; color: var(--faint); }
+.account-panel { position: absolute; z-index: 90; top: calc(100% + 10px); right: 0; width: 260px; padding: 6px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--neu-lg); }
+.account-panel[hidden] { display: none; }
+.account-who { display: flex; align-items: center; gap: 12px; padding: 12px 10px 14px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.account-who > div { min-width: 0; }
+.account-who > div > b, .account-who > div > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-who > div > b { font-size: .9rem; }
+.account-who > div > span { font-size: .76rem; color: var(--muted); }
+.account-panel a, .account-panel button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font: 600 .86rem var(--font); text-align: left; cursor: pointer; }
+.account-panel a:hover, .account-panel button:hover { background: var(--bg-2); color: var(--ink); }
+.account-panel a.active { background: var(--primary-soft); color: var(--ink); }
+.account-panel .icon { width: 17px; height: 17px; color: var(--faint); }
+
+/* The page under the bar. */
+.shell { max-width: 1480px; margin: 0 auto; padding: 28px 24px 20px; min-height: calc(100vh - 69px); }
 .workspace { min-width: 0; display: flex; flex-direction: column; }
-.topbar { display: flex; align-items: center; gap: 16px; padding: 10px 0 22px; }
-.topbar h1 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
-.topbar p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
-.topbar .spacer { flex: 1; }
-.topbar .menu-btn { display: none; }
+.page-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.page-actions:empty { display: none; }
 .content { flex: 1; }
 .portal-foot { padding: 32px 0 6px; font-size: .78rem; color: var(--faint); text-align: center; }
 
-.shell-overlay { display: none; }
-@media (max-width: 1024px) {
-  .shell { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 0; }
-  .sidebar { position: fixed; z-index: 80; top: 12px; bottom: 12px; left: 12px; height: auto; width: 280px; transform: translateX(calc(-100% - 24px)); transition: transform .3s var(--ease); }
-  .sidebar.open { transform: none; }
-  .shell-overlay.open { display: block; position: fixed; inset: 0; z-index: 70; background: rgba(40, 37, 30, .35); backdrop-filter: blur(2px); }
-  .topbar .menu-btn { display: inline-flex; }
+/* Small screens: the menu folds into a ☰ button with a dropdown. */
+@media (max-width: 1180px) {
+  .app-nav { display: none; margin: 0; }
+  .app-actions { margin-left: auto; }
+  .app-menu-btn { display: inline-flex; }
+  .app-nav.open { display: grid; gap: 2px; position: absolute; top: calc(100% + 8px); left: 16px; right: 16px; height: auto; padding: 8px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--neu-lg); animation: pop .2s var(--ease); }
+  .app-nav.open a { padding: 12px 14px; border-radius: 12px; color: var(--ink-2); }
+  .app-nav.open a.active { background: var(--primary-soft); }
+  .app-nav.open a.active::after { display: none; }
+  .app-nav.open .icon { display: inline-block; width: 18px; height: 18px; color: var(--faint); }
+  .app-nav.open a.active .icon { color: var(--primary); }
+  .app-nav.open .count { margin-left: auto; }
 }
-/* Phones: the page's action buttons move to their own line under the title. */
 @media (max-width: 640px) {
-  .topbar { flex-wrap: wrap; gap: 12px 14px; }
-  .topbar > div:not(.spacer):not(.row):not(.notif) { flex: 1; min-width: 0; }
-  .topbar .spacer { display: none; }
-  .topbar #topbar-actions:not(:empty) { flex-basis: 100%; }
+  .app-bar { gap: 12px; height: 62px; padding: 0 14px; }
+  .app-bar .brand-name { font-size: 1.05rem; }
+  .account-btn { padding: 3px; }
+  .account-btn .account-name, .account-btn > .icon { display: none; }
+  .shell { padding: 20px 14px 16px; min-height: calc(100vh - 63px); }
+  .page-actions { justify-content: stretch; }
+  .page-actions > * { flex: 1; justify-content: center; }
 }
+@media (max-width: 380px) { .app-bar .brand-name { display: none; } }
 
 /* Notifications: the bell in the top bar and its dropdown. */
 .notif { position: relative; flex: none; }
@@ -167,6 +184,5 @@ body.portal { display: block; }
 /* Phones: the dropdown spans the screen under the top bar. */
 @media (max-width: 640px) {
   .notif { position: static; }
-  .topbar { position: relative; }
-  .notif-panel { left: 0; right: 0; width: auto; }
+  .notif-panel { left: 12px; right: 12px; width: auto; }
 }

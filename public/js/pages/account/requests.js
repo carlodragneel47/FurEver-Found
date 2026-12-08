@@ -63,7 +63,9 @@ function review(a) {
   const u = a.applicant;
   const decision = closed ? alertBox('info', 'The applicant withdrew this request, so no decision is needed.', 'undo-2') : `
     <div class="field"><label for="a-note">Message to the applicant <span class="faint">(optional)</span></label><textarea id="a-note" maxlength="255" placeholder="For example: Can we meet on Saturday at 10 AM so you can get to know ${esc(a.pet?.name || 'the pet')}?">${esc(a.ownerNote || '')}</textarea></div>`;
-  const actions = closed ? '<button type="button" class="btn btn-soft" data-close>Close</button>' : `
+  const chat = `<a class="btn btn-soft" href="/account/messages?c=${a.id}">${icon('message-circle')}Message</a>`;
+  const actions = closed ? `${chat}<button type="button" class="btn btn-soft" data-close>Close</button>` : `
+    ${chat}
     ${a.status !== 'pending' ? `<button type="button" class="btn btn-soft" data-set="pending">${icon('undo-2')}Move back to waiting</button>` : ''}
     ${a.status !== 'rejected' ? `<button type="button" class="btn btn-danger" data-set="rejected">${icon('circle-x')}Decline</button>` : ''}
     ${a.status !== 'approved' ? `<button type="button" class="btn btn-success" data-set="approved">${icon('circle-check')}Approve adoption</button>` : ''}`;

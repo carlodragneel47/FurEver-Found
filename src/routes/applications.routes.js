@@ -9,6 +9,7 @@ const rules = require('../services/rules-engine');
 const listings = require('../services/listings');
 const { logActivity } = require('../services/activity-log');
 const { notify, declined } = require('../services/notifications');
+const messages = require('../services/messages');
 const { requireAuth } = require('../middleware/auth');
 
 const router = Router();
@@ -21,6 +22,7 @@ router.post('/', asyncHandler(async (req, res) => {
   if (!pet || !listings.visibleTo(pet, req.user.id)) throw new HttpError(404, 'Pet not found');
   if (pet.ownerId === req.user.id) throw new HttpError(400, 'You cannot apply to adopt your own pet');
   if (pet.status !== 'available') throw new HttpError(400, `${pet.name} is not available for adoption right now`);
+  if (await messages.isBlockedBy(pet.ownerId, req.user.id)) throw new HttpError(403, `You cannot send an adoption request for ${pet.name}.`);
   const mine = await store.list('applications', { userId: req.user.id, petId: pet.id });
   if (mine.some((a) => a.status === 'pending')) throw new HttpError(409, 'You already have a pending application for this pet');
   const address = str(req.body.address);
@@ -76,6 +78,7 @@ router.put('/:id/withdraw', asyncHandler(async (req, res) => {
   if (!a || a.userId !== req.user.id) throw new HttpError(404, 'Application not found');
   if (a.status !== 'pending') throw new HttpError(400, 'Only pending applications can be withdrawn');
   const application = await store.update('applications', a.id, { status: 'withdrawn', updatedAt: now() });
+  await messages.systemMessage(a.id, req.user.id, `${listings.shortName(req.profile.name)} withdrew this adoption request.`);
   await logActivity(req, 'application_withdraw', `Application #${a.id}`);
   res.json({ application });
 }));
@@ -111,7 +114,9 @@ router.put('/:id/decision', asyncHandler(async (req, res) => {
   if (status === 'approved' && pet.status !== 'available') throw new HttpError(400, `${pet.name} is no longer available`);
 
   const note = str(req.body.note) || null;
-  const application = await store.update('applications', a.id, { status, ownerNote: note, updatedAt: now() });
+  // Moving a request back to waiting brings its conversation back for both.
+  const restore = status === 'pending' ? { applicantDeletedAt: null, ownerDeletedAt: null } : {};
+  const application = await store.update('applications', a.id, { status, ownerNote: note, updatedAt: now(), ...restore });
   const ownerName = listings.shortName(req.profile.name);
   const noteText = note ? ` Their note: "${note}"` : '';
   const toNotify = [];
@@ -121,6 +126,7 @@ router.put('/:id/decision', asyncHandler(async (req, res) => {
     const others = (await store.list('applications', { petId: pet.id, status: 'pending' })).filter((o) => o.id !== a.id);
     for (const o of others) {
       await store.update('applications', o.id, { status: 'rejected', ownerNote: `${pet.name} has been adopted by another applicant.`, updatedAt: now() });
+      await messages.systemMessage(o.id, req.user.id, `${pet.name} has been adopted by another applicant, so this request was closed.`);
       toNotify.push(declined(o.userId, pet, `${pet.name} has been adopted by another applicant. Thank you for offering a home; there are more pets waiting for one.`));
     }
     toNotify.unshift({
@@ -137,6 +143,8 @@ router.put('/:id/decision', asyncHandler(async (req, res) => {
     // would stay "adopted" with no approved adopter.
     await store.update('pets', pet.id, { status: 'available', updatedAt: now() });
   }
+  const done = { approved: 'approved this adoption request', rejected: 'declined this adoption request', pending: 'moved this request back to waiting' }[status];
+  await messages.systemMessage(a.id, req.user.id, `${ownerName} ${done}.${note ? ` Note: "${note}"` : ''}`);
   await notify(req, toNotify);
   const action = { approved: 'approve', rejected: 'reject', pending: 'reopen' }[status];
   await logActivity(req, 'application_' + action, `Application #${a.id} for ${pet.name}`);

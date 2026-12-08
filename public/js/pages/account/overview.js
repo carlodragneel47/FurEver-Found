@@ -33,7 +33,7 @@ async function loadActivity() {
     const rehomed = pets.filter((p) => p.status === 'adopted').length;
     $('#stats').innerHTML =
       stat('inbox', received.length, 'Requests to review', received.length ? 'Waiting for your decision' : 'You are all caught up', received.length ? 'ico-warn' : '', '/account/requests') +
-      stat('house', active, 'Pets listed', rehomed ? `${rehomed} found a home` : 'Available for adoption', 'ico-grad', '/account/listings') +
+      stat('house', active, 'Pets listed', rehomed ? `${rehomed} found a home` : 'Available for adoption', '', '/account/listings') +
       stat('clipboard-list', sent.filter((a) => a.status === 'pending').length, 'Applications pending', `${sent.length} sent in total`, '', '/account/applications') +
       stat('heart-handshake', sent.filter((a) => a.status === 'approved').length, 'Adoptions approved', 'Pets you are adopting', 'ico-success', '/account/applications');
     renderRequests(received);

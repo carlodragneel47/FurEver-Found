@@ -1,5 +1,5 @@
 // Page frames. initPublic() renders the website header/footer; initPortal()
-// renders the sidebar shell of the member dashboard.
+// renders the top bar of the member dashboard.
 import { $, $$, esc } from './dom.js';
 import { api } from './api.js';
 import { icon } from './icons.js';
@@ -7,7 +7,7 @@ import { avatar } from './components.js';
 import { firstName, fmtDate } from './format.js';
 import { toast } from './ui.js';
 import { inPortal } from './links.js';
-import { onLiveChange } from './live.js';
+import { onLiveChange, onMessageChange } from './live.js';
 import { initNotifications } from './notifications.js';
 
 const SITE = 'FurEver Found';
@@ -99,25 +99,18 @@ export async function initPublic(active) {
 
 // ------------------------------------------------------------------ dashboard
 // Logged-in members work entirely inside the dashboard: every page they need
-// is in this sidebar, so they never land on the public website.
-const SECTIONS = [
-  ['Overview', [
-    ['overview', '/account/', 'Dashboard', 'layout-dashboard'],
-  ]],
-  ['Adopt', [
-    ['pets', '/account/pets', 'Browse Pets', 'paw-print'],
-    ['match', '/account/match', 'Find a Match', 'sparkles'],
-    ['applications', '/account/applications', 'My Applications', 'clipboard-list'],
-  ]],
-  ['Rehome', [
-    ['listings', '/account/listings', 'My Listings', 'house'],
-    ['requests', '/account/requests', 'Adoption Requests', 'inbox'],
-  ]],
-  ['Help', [
-    ['rules', '/account/rules', 'How Matching Works', 'list-checks'],
-  ]],
+// is in the top bar, so they never land on the public website.
+const NAV = [
+  ['overview', '/account/', 'Dashboard', 'layout-dashboard'],
+  ['pets', '/account/pets', 'Browse Pets', 'paw-print'],
+  ['match', '/account/match', 'Find a Match', 'sparkles'],
+  ['applications', '/account/applications', 'My Applications', 'clipboard-list'],
+  ['listings', '/account/listings', 'My Listings', 'house'],
+  ['requests', '/account/requests', 'Requests', 'inbox'],
+  ['messages', '/account/messages', 'Messages', 'message-circle'],
 ];
-// Profile and Security is the member card at the bottom of the sidebar.
+// Menu items with a red count next to them.
+const COUNTS = { messages: 'message-count', requests: 'pending-count' };
 
 // For the pages shared by the website and the dashboard (browse pets, pet
 // profile, match, rules): renders the frame of the area the page is in.
@@ -126,46 +119,97 @@ export async function initPage(active, { title, subtitle = '', actions = '' } = 
   return initPortal({ active, title, subtitle, actions });
 }
 
-export async function initPortal({ active, title, subtitle = '', actions = '' }) {
+// The page title is only in the browser tab (and, for screen readers, a hidden
+// heading): the top bar already shows where the member is.
+export async function initPortal({ active, title, actions = '' }) {
   const user = await getMe();
   if (!user) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return null; }
   document.title = `${title} | ${SITE}`;
+  const heading = $('#page-title');
+  if (heading) heading.textContent = title;
 
-  const nav = SECTIONS.map(([heading, items]) => `
-    <div class="side-label">${heading}</div>
-    <nav class="side-nav" aria-label="${heading}">${items.map(([key, href, text, ic]) => `<a href="${href}" class="${active === key ? 'active' : ''}" ${active === key ? 'aria-current="page"' : ''}><span class="ico">${icon(ic)}</span><span>${text}</span>${key === 'requests' ? '<span class="count hidden" id="pending-count"></span>' : ''}</a>`).join('')}</nav>`).join('');
+  const current = (key) => (active === key ? ' class="active" aria-current="page"' : '');
+  const links = NAV.map(([key, href, text, ic]) => `<a href="${href}"${current(key)}>${icon(ic)}<span>${text}</span>${COUNTS[key] ? `<span class="count hidden" id="${COUNTS[key]}"></span>` : ''}</a>`).join('');
 
-  // The menu scrolls on short screens; the brand and the member card with
-  // Log out stay pinned at the top and bottom.
-  $('#sidebar').innerHTML = `${brand(HOME)}<div class="side-scroll">${nav}</div>
-    <div class="side-foot">
-      <a class="side-user${active === 'profile' ? ' active' : ''}" href="/account/profile" ${active === 'profile' ? 'aria-current="page"' : ''} title="Member since ${esc(fmtDate(user.createdAt))}">
-        ${avatar(user.name, '', user.avatar)}<div><b>${esc(user.name)}</b><span>Profile and Security</span></div>${icon('settings')}</a>
-      <div class="side-nav"><button type="button" data-logout><span class="ico">${icon('log-out')}</span><span>Log out</span></button></div>
-    </div>`;
-  $('#topbar').innerHTML = `
-    <button class="btn btn-soft btn-icon menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>
-    <div><h1>${esc(title)}</h1>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div>
-    <div class="spacer"></div>
-    <div class="notif" id="notif"></div>
-    <div class="row" id="topbar-actions">${actions}</div>`;
+  $('#app-header').innerHTML = `<div class="app-bar">
+    ${brand(HOME)}
+    <nav class="app-nav" id="app-nav" aria-label="Main">${links}</nav>
+    <div class="app-actions">
+      <div class="notif" id="notif"></div>
+      <div class="account">
+        <button type="button" class="account-btn" aria-haspopup="true" aria-expanded="false" aria-controls="account-panel" aria-label="Your account">
+          ${avatar(user.name, '', user.avatar)}<span class="account-name">${esc(firstName(user.name))}</span>${icon('chevron-down')}
+        </button>
+        <div class="account-panel" id="account-panel" hidden>
+          <div class="account-who">${avatar(user.name, '', user.avatar)}<div><b>${esc(user.name)}</b><span>Member since ${esc(fmtDate(user.createdAt))}</span></div></div>
+          <a href="/account/profile"${current('profile')}>${icon('settings')}Profile and Security</a>
+          <a href="/account/rules"${current('rules')}>${icon('list-checks')}How Matching Works</a>
+          <button type="button" data-logout>${icon('log-out')}Log out</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-soft btn-icon app-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="app-nav">${icon('menu')}</button>
+    </div>
+  </div>`;
+  $('#topbar-actions').innerHTML = actions;
   initNotifications($('#notif'));
   const foot = $('.portal-foot');
   if (foot) foot.textContent = `© ${new Date().getFullYear()} ${SITE} Pet Adoption Community`;
 
-  // Off-canvas sidebar on small screens.
-  const sidebar = $('#sidebar'); const overlay = $('.shell-overlay'); const btn = $('.menu-btn', $('#topbar'));
-  const setOpen = (open) => { sidebar.classList.toggle('open', open); overlay?.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
-  btn.addEventListener('click', () => setOpen(true));
-  overlay?.addEventListener('click', () => setOpen(false));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
-  $$('[data-logout]', sidebar).forEach((b) => b.addEventListener('click', logout));
+  // The account menu and, on small screens, the page menu: one open at a time,
+  // closed by clicking elsewhere or Escape.
+  const header = $('#app-header');
+  const accountBtn = $('.account-btn', header); const panel = $('#account-panel');
+  const menuBtn = $('.app-menu-btn', header); const nav = $('#app-nav');
+  const setAccount = (open) => { panel.hidden = !open; accountBtn.setAttribute('aria-expanded', String(open)); };
+  const setMenu = (open) => {
+    nav.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    menuBtn.innerHTML = icon(open ? 'x' : 'menu');
+  };
+  accountBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(false); setAccount(panel.hidden); });
+  menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setAccount(false); setMenu(!nav.classList.contains('open')); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.account')) setAccount(false);
+    if (!e.target.closest('#app-nav') && !e.target.closest('.app-menu-btn')) setMenu(false);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setAccount(false); setMenu(false); } });
+  $$('[data-logout]', header).forEach((b) => b.addEventListener('click', logout));
   refreshRequestCount();
   onLiveChange(refreshRequestCount);
+  refreshMessageCount();
+  onMessageChange(refreshMessageCount);
   return user;
 }
 
-// Number of adoption requests waiting for the member's decision, in the sidebar.
+// Shows the member's new name or picture in the top bar (Profile page).
+export function updateAccount(user) {
+  document.querySelectorAll('#app-header .account .avatar').forEach((el) => { el.outerHTML = avatar(user.name, '', user.avatar); });
+  const who = $('#app-header .account-who b');
+  if (who) who.textContent = user.name;
+  const first = $('#app-header .account-name');
+  if (first) first.textContent = firstName(user.name);
+}
+
+// Unread chat messages, in the top bar. A new one pops up as a toast, except
+// on the Messages page, which shows it in the conversation list already.
+let newestMessageSeen = null;
+export async function refreshMessageCount() {
+  let data;
+  try { data = await api('/messages/unread'); } catch { return; }
+  const c = $('#message-count');
+  if (!c) return;
+  c.textContent = data.unread > 99 ? '99+' : data.unread;
+  c.classList.toggle('hidden', !data.unread);
+  c.setAttribute('aria-label', `${data.unread} unread`);
+  const latest = data.latest;
+  if (latest && newestMessageSeen !== null && latest.messageId > newestMessageSeen && location.pathname !== '/account/messages') {
+    toast(`New message from ${latest.from} about ${latest.pet}`, 'info');
+  }
+  newestMessageSeen = Math.max(newestMessageSeen ?? 0, latest?.messageId ?? 0);
+}
+
+// Number of adoption requests waiting for the member's decision, in the top bar.
 export function refreshRequestCount() {
   api('/applications/received?status=pending').then(({ applications }) => {
     const c = $('#pending-count');

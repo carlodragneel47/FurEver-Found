@@ -43,7 +43,8 @@ function render() {
         ${appTracker(a)}
         ${a.ownerNote ? `<div class="app-note"><b>Note from ${esc(a.ownerName || 'the owner')}:</b> ${esc(a.ownerNote)}</div>` : ''}
         ${a.ownerContact ? contactNote(a.ownerContact) : ''}
-        <div class="row" style="margin-top:16px">
+        <div class="row btn-row" style="margin-top:16px">
+          ${a.pet ? `<a class="btn btn-soft btn-sm" href="/account/messages?c=${a.id}">${icon('message-circle')}Message ${esc(a.ownerName || 'the owner')}</a>` : ''}
           ${a.pet ? `<a class="btn btn-soft btn-sm" href="/account/pet?id=${a.pet.id}">${icon('eye')}View pet</a>` : ''}
           ${a.status === 'pending' ? `<button class="btn btn-danger btn-sm" data-withdraw="${a.id}">${icon('undo-2')}Withdraw</button>` : ''}
         </div>

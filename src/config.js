@@ -45,6 +45,10 @@ module.exports = {
   // Email codes: 6 digits, valid for 15 minutes, 5 tries, one email a minute.
   codes: { minutes: 15, maxAttempts: 5, resendSeconds: 60 },
 
+  // Chat: a message still unread this many seconds after it was sent is
+  // emailed (once per conversation until it is read). 0 sends at once.
+  messages: { emailDelaySeconds: /^\d+$/.test((env.MESSAGE_EMAIL_DELAY_SECONDS || '').trim()) ? Number(env.MESSAGE_EMAIL_DELAY_SECONDS) : 180 },
+
   session: { hours: 8 },
   uploads: { maxBytes: 4 * 1024 * 1024 },
   listings: {

@@ -6,6 +6,7 @@
 // The sample data is never modified. Emails are kept in memory (MAIL_OUTBOX),
 // never sent, so the tests can read the codes.
 process.env.MAIL_OUTBOX = '1'; // before anything reads the config
+process.env.MESSAGE_EMAIL_DELAY_SECONDS = '0'; // chat emails decided at once, not minutes later
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const createApp = require('../src/app');
@@ -222,7 +223,7 @@ test('sign up, confirm the email with the code, and log in', async () => {
   for (const path of ['/account/', '/account/pets', '/account/pet?id=1', '/account/match', '/account/rules', '/account/applications', '/account/listings', '/account/requests', '/account/profile']) {
     const page = await adopter(path);
     assert.equal(page.status, 200, path);
-    assert.ok(page.data.includes('data-portal="account"') && page.data.includes('id="sidebar"'), `${path} uses the dashboard frame`);
+    assert.ok(page.data.includes('data-portal="account"') && page.data.includes('id="app-header"'), `${path} uses the dashboard frame`);
   }
 });
 
@@ -472,6 +473,146 @@ test('notifications: requests, approvals and declines, in the dashboard and by e
   assert.equal(mailsTo(OWNER.email).length, sent, 'but not emailed');
   await adopter(`/api/applications/${again.data.application.id}/withdraw`, { method: 'PUT' });
   assert.equal((await owner('/api/auth/profile', { method: 'PUT', json: { emailNotifications: true } })).data.user.emailNotifications, true);
+});
+
+test('chat: one conversation per request, unread counts, notifications and email', async () => {
+  const res = await adopter('/api/applications', { method: 'POST', json: { ...APPLY, petId: pet.id, reason: `Chat test ${TAG}` } });
+  assert.equal(res.status, 201);
+  const id = res.data.application.id;
+  assert.equal((await guest(`/api/messages/${id}`)).status, 401);
+  assert.equal((await r1(`/api/messages/${id}`)).status, 404, 'only its two people can open it');
+
+  // It opens with the applicant's reason.
+  const convo = (await owner('/api/messages')).data.conversations.find((c) => c.id === id);
+  assert.equal(convo.role, 'owner');
+  assert.equal(convo.last.body, `Chat test ${TAG}`);
+  assert.equal(convo.open, true);
+  assert.equal(convo.unread, 0);
+  assert.equal((await adopter(`/api/messages/${id}`)).data.conversation.role, 'applicant');
+
+  // The owner is not in the chat: the first message notifies them under the
+  // bell and by email; the second one adds to the unread count only.
+  const liveBefore = (await guest('/api/live')).data.m;
+  const ownerMails = mailsTo(OWNER.email).length;
+  const ownerBell = (await owner('/api/notifications')).data.unread;
+  assert.equal((await adopter(`/api/messages/${id}`, { method: 'POST', json: { body: '   ' } })).status, 400, 'empty message');
+  const first = await adopter(`/api/messages/${id}`, { method: 'POST', json: { body: 'Hi! Is he still available?' } });
+  assert.equal(first.status, 201, JSON.stringify(first.data));
+  await adopter(`/api/messages/${id}`, { method: 'POST', json: { body: 'We can visit this weekend.' } });
+  assert.ok((await guest('/api/live')).data.m > liveBefore, 'open pages see a new message');
+
+  let unread = (await owner('/api/messages/unread')).data;
+  assert.equal(unread.unread, 2);
+  assert.equal(unread.latest.conversation, id);
+  const bell = (await owner('/api/notifications')).data;
+  assert.equal(bell.unread, ownerBell + 1, 'one bell notification per conversation');
+  assert.equal(bell.notifications[0].type, 'message_new');
+  assert.equal(bell.notifications[0].link, `/account/messages?c=${id}`);
+  const mails = mailsTo(OWNER.email).slice(ownerMails);
+  assert.equal(mails.length, 1, 'one email per conversation');
+  assert.match(mails[0].subject, /^New message from /);
+  assert.match(mails[0].text, /Is he still available\?/);
+
+  // Opening the conversation reads it: the count and the bell clear.
+  const thread = (await owner(`/api/messages/${id}`)).data;
+  assert.deepEqual(thread.messages.map((m) => [m.body, m.mine]), [['Hi! Is he still available?', false], ['We can visit this weekend.', false]]);
+  assert.equal((await owner('/api/messages/unread')).data.unread, 0);
+  assert.equal((await owner('/api/notifications')).data.unread, ownerBell);
+
+  // The adopter is in the chat (they just wrote): a reply reaches their unread
+  // count, without a bell notification or an email.
+  const adopterMails = mailsTo(ADOPTER.email).length;
+  const adopterBell = (await adopter('/api/notifications')).data.unread;
+  const reply = await owner(`/api/messages/${id}`, { method: 'POST', json: { body: 'Yes! Saturday works.' } });
+  assert.equal(reply.status, 201);
+  assert.equal((await adopter('/api/messages/unread')).data.unread, 1);
+  assert.equal((await adopter('/api/notifications')).data.unread, adopterBell);
+  assert.equal(mailsTo(ADOPTER.email).length, adopterMails);
+  const newer = (await adopter(`/api/messages/${id}?after=${first.data.message.id}`)).data.messages;
+  assert.deepEqual(newer.map((m) => m.body), ['We can visit this weekend.', 'Yes! Saturday works.']);
+  assert.ok((await owner(`/api/messages/${id}`)).data.conversation.theirReadId >= reply.data.message.id, 'seen');
+
+  // Withdrawing closes the conversation, with an update line in it.
+  assert.equal((await adopter(`/api/applications/${id}/withdraw`, { method: 'PUT' })).status, 200);
+  const closed = (await owner(`/api/messages/${id}`)).data;
+  assert.equal(closed.conversation.open, false);
+  assert.equal(closed.messages.at(-1).kind, 'system');
+  assert.match(closed.messages.at(-1).body, /withdrew/);
+  assert.equal((await adopter(`/api/messages/${id}`, { method: 'POST', json: { body: 'Wait!' } })).status, 400, 'read-only once closed');
+  assert.equal((await owner('/api/messages/unread')).data.unread, 0, 'updates are not counted as unread messages');
+});
+
+test('chat: sent, delivered and seen; ignore; block; deleting cancels the request', async () => {
+  let res = await adopter('/api/applications', { method: 'POST', json: { ...APPLY, petId: pet.id } });
+  assert.equal(res.status, 201);
+  const id = res.data.application.id;
+  const convo = async (c) => (await c(`/api/messages/${id}`)).data.conversation;
+
+  // Sent → Delivered (the owner's page received it) → Seen (they opened it).
+  const hello = (await adopter(`/api/messages/${id}`, { method: 'POST', json: { body: 'Hello again' } })).data.message;
+  let c = await convo(adopter);
+  assert.ok(c.theirDeliveredId < hello.id, 'sent');
+  await owner('/api/messages/unread');
+  c = await convo(adopter);
+  assert.ok(c.theirDeliveredId >= hello.id && c.theirReadId < hello.id, 'delivered');
+  await owner(`/api/messages/${id}`);
+  assert.ok((await convo(adopter)).theirReadId >= hello.id, 'seen');
+
+  // Ignoring: messages still arrive, without a count, bell notification or email.
+  assert.equal((await owner(`/api/messages/${id}/relation`, { method: 'PUT', json: { kind: 'mute' } })).status, 400);
+  assert.equal((await owner(`/api/messages/${id}/relation`, { method: 'PUT', json: { kind: 'ignore' } })).status, 200);
+  await store.update('applications', id, { ownerReadAt: new Date(Date.now() - 10 * 60 * 1000).toISOString() }); // owner left the chat
+  const bell = (await owner('/api/notifications')).data.unread;
+  const mails = mailsTo(OWNER.email).length;
+  assert.equal((await adopter(`/api/messages/${id}`, { method: 'POST', json: { body: 'Are you there?' } })).status, 201);
+  assert.equal((await owner('/api/messages/unread')).data.unread, 0, 'not counted');
+  const listed = (await owner('/api/messages')).data;
+  assert.equal(listed.unread, 0);
+  assert.deepEqual([listed.conversations.find((x) => x.id === id).ignored, listed.conversations.find((x) => x.id === id).unread], [true, 1]);
+  assert.equal((await owner('/api/notifications')).data.unread, bell, 'no bell notification');
+  assert.equal(mailsTo(OWNER.email).length, mails, 'no email');
+  assert.equal((await convo(adopter)).blockedByThem, false, 'ignoring is private');
+  await owner(`/api/messages/${id}/relation`, { method: 'PUT', json: { kind: 'none' } });
+  assert.equal((await owner('/api/messages/unread')).data.unread, 1, 'counted again');
+
+  // Blocking: neither side can write, and no new requests for the owner's pets.
+  assert.equal((await owner(`/api/messages/${id}/relation`, { method: 'PUT', json: { kind: 'block' } })).status, 200);
+  assert.equal((await adopter(`/api/messages/${id}`, { method: 'POST', json: { body: 'Hello?' } })).status, 403);
+  assert.equal((await owner(`/api/messages/${id}`, { method: 'POST', json: { body: 'Bye' } })).status, 403);
+  assert.equal((await convo(adopter)).blockedByThem, true);
+  assert.equal((await convo(owner)).blocked, true);
+  assert.equal((await adopter('/api/applications', { method: 'POST', json: { ...APPLY, petId: pet.id } })).status, 403, 'cannot request their pets');
+  await owner(`/api/messages/${id}/relation`, { method: 'PUT', json: { kind: 'none' } });
+
+  // The applicant deletes it: gone for them, request withdrawn, the owner sees why.
+  res = await adopter(`/api/messages/${id}`, { method: 'DELETE' });
+  assert.deepEqual(res.data, { cancelled: 'withdrawn' });
+  assert.equal((await store.get('applications', id)).status, 'withdrawn');
+  assert.equal((await adopter(`/api/messages/${id}`)).status, 404);
+  assert.equal((await adopter('/api/messages')).data.conversations.some((x) => x.id === id), false);
+  const ownerSide = (await owner(`/api/messages/${id}`)).data;
+  assert.equal(ownerSide.conversation.open, false);
+  assert.match(ownerSide.messages.at(-1).body, /deleted the conversation and withdrew/);
+
+  // The owner deletes a waiting request: declined, and the applicant is told.
+  const second = (await adopter('/api/applications', { method: 'POST', json: { ...APPLY, petId: pet.id } })).data.application.id;
+  assert.deepEqual((await owner(`/api/messages/${second}`, { method: 'DELETE' })).data, { cancelled: 'rejected' });
+  assert.equal((await store.get('applications', second)).status, 'rejected');
+  assert.ok((await adopter('/api/notifications')).data.notifications.some((n) => n.type === 'application_rejected' && n.body.includes('closed your request')));
+  assert.equal((await adopter(`/api/messages/${second}`)).data.conversation.open, false, 'closed for the applicant');
+
+  // Moving it back to waiting brings the conversation back; an approved one cannot be deleted.
+  assert.equal((await owner(`/api/applications/${second}/decision`, { method: 'PUT', json: { status: 'pending' } })).status, 200);
+  assert.equal((await owner(`/api/messages/${second}`)).status, 200, 'restored');
+  assert.equal((await owner(`/api/applications/${second}/decision`, { method: 'PUT', json: { status: 'approved' } })).status, 200);
+  res = await owner(`/api/messages/${second}`, { method: 'DELETE' });
+  assert.equal(res.status, 400);
+  assert.match(res.data.error, /approved/);
+  assert.equal((await adopter(`/api/messages/${second}`, { method: 'DELETE' })).status, 400);
+  // Put the pet back as it was for the next tests.
+  assert.equal((await owner(`/api/applications/${second}/decision`, { method: 'PUT', json: { status: 'pending' } })).status, 200);
+  assert.equal((await adopter(`/api/applications/${second}/withdraw`, { method: 'PUT' })).status, 200);
+  assert.equal((await store.get('pets', pet.id)).status, 'available');
 });
 
 // ------------------------------------------------------------------ reports

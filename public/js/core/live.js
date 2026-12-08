@@ -11,7 +11,9 @@
 const EVERY_MS = 4000;
 
 const listeners = new Set();
+const messageListeners = new Set();
 let version = null;   // last value seen from the server
+let lastMessage = null; // id of the newest chat message on the site
 let pending = false;  // a change arrived and has not been shown yet
 let timer = null;
 let started = false;
@@ -20,6 +22,21 @@ export function onLiveChange(fn) {
   listeners.add(fn);
   start();
   return () => listeners.delete(fn);
+}
+
+// A chat message was sent somewhere on the site: for the parts that show
+// messages (the unread count, the Messages page). These run at once, even
+// while a dialog is open, since they never replace what the member is typing.
+export function onMessageChange(fn) {
+  messageListeners.add(fn);
+  start();
+  return () => messageListeners.delete(fn);
+}
+
+function notifyMessages() {
+  for (const fn of messageListeners) {
+    try { Promise.resolve(fn()).catch(() => {}); } catch { /* keep the others running */ }
+  }
 }
 
 const dialogOpen = () => Boolean(document.querySelector('dialog[open]'));
@@ -40,9 +57,11 @@ async function check() {
   try {
     const res = await fetch('/api/live', { cache: 'no-store', credentials: 'same-origin' });
     if (res.ok) {
-      const { v } = await res.json();
+      const { v, m } = await res.json();
       if (version !== null && v !== version) pending = true;
       version = v;
+      if (lastMessage !== null && m !== lastMessage) notifyMessages();
+      lastMessage = m;
     }
   } catch { /* offline for a moment: try again on the next tick */ }
   checking = false;

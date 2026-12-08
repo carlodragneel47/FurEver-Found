@@ -7,14 +7,17 @@ import { api } from './api.js';
 import { icon } from './icons.js';
 import { timeAgo } from './format.js';
 import { toast } from './ui.js';
-import { onLiveChange } from './live.js';
+import { onLiveChange, onMessageChange } from './live.js';
 
 const TYPES = {
   request_new: { ic: 'inbox', tone: '', toast: 'info' },
   application_approved: { ic: 'heart-handshake', tone: 'ico-success', toast: 'success' },
   application_rejected: { ic: 'circle-x', tone: 'ico-danger', toast: 'info' },
+  // New chat messages have their own toast (layout.js), so not a second one here.
+  message_new: { ic: 'message-circle', tone: '', toast: null },
 };
 const typeOf = (n) => TYPES[n.type] || { ic: 'bell', tone: '', toast: 'info' };
+const currentPage = () => location.pathname + location.search;
 
 let items = [];
 let unread = 0;
@@ -58,13 +61,19 @@ export function initNotifications(host) {
     unread = Math.max(0, unread - 1);
     render(host);
     try { await api('/notifications/read', { method: 'PUT', body: { ids: [n.id] } }); } catch { /* still open the page */ }
-    if (a.getAttribute('href') === location.pathname) setOpen(false);
+    if (a.getAttribute('href') === currentPage()) setOpen(false);
     else location.href = a.getAttribute('href');
   });
 
+  bell = host;
   load(host);
   onLiveChange(() => load(host));
+  onMessageChange(() => load(host));
 }
+
+// Reloads the bell, e.g. after opening a conversation marked its notification read.
+let bell = null;
+export const refreshNotifications = () => bell && load(bell);
 
 async function load(host) {
   let data;
@@ -74,7 +83,7 @@ async function load(host) {
   const newest = items[0]?.id ?? 0;
   if (newestSeen !== null) {
     // Arrived while the page was open: announce them, newest last.
-    items.filter((n) => n.id > newestSeen && !n.readAt).slice(0, 3).reverse()
+    items.filter((n) => n.id > newestSeen && !n.readAt && typeOf(n).toast).slice(0, 3).reverse()
       .forEach((n) => toast(n.title, typeOf(n).toast));
   }
   newestSeen = Math.max(newestSeen ?? 0, newest);
