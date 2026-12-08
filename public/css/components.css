@@ -113,6 +113,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--primary); width: 1
 .check input { margin-top: 2px; }
 .form-grid { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .form-grid .full { grid-column: 1 / -1; }
+/* Pet age: [ 2 ] years [ 3 ] months */
+.age-inputs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; }
+.age-inputs span { font-size: .86rem; font-weight: 600; color: var(--muted); }
 @media (max-width: 640px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
 .form-section { padding-top: 22px; margin-top: 22px; border-top: 1px solid var(--line); }
 .form-section > h4 { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
@@ -212,6 +215,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--primary); width: 1
 .avatar { width: 40px; height: 40px; border-radius: 14px; flex: none; display: grid; place-items: center; background: var(--grad-dark); color: var(--butter); font-weight: 700; font-size: .9rem; box-shadow: var(--neu-sm); }
 .avatar-sm { width: 32px; height: 32px; border-radius: 11px; font-size: .78rem; }
 .avatar-lg { width: 64px; height: 64px; border-radius: 20px; font-size: 1.4rem; }
+.avatar-xl { width: 96px; height: 96px; border-radius: 28px; font-size: 2rem; }
+.avatar.has-photo { overflow: hidden; background: var(--surface-2); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 /* score ring (like the 75% gauge) */
 .ring { --v: 0; --c1: #f7d327; --c2: #d0a823; position: relative; width: 84px; height: 84px; flex: none; border-radius: 50%; display: grid; place-items: center;

@@ -8,6 +8,7 @@ import { firstName, fmtDate } from './format.js';
 import { toast } from './ui.js';
 import { inPortal } from './links.js';
 import { onLiveChange } from './live.js';
+import { initNotifications } from './notifications.js';
 
 const SITE = 'FurEver Found';
 let me;
@@ -42,7 +43,7 @@ function renderHeader(active, user) {
   // Log in and Sign up share one style; the one for the current page is highlighted.
   const current = (key) => (active === key ? ' active" aria-current="page' : '');
   const actions = user
-    ? `<a class="user-pill" href="${HOME}">${avatar(user.name)}<span class="hide-sm">${esc(firstName(user.name))}</span></a>`
+    ? `<a class="user-pill" href="${HOME}">${avatar(user.name, '', user.avatar)}<span class="hide-sm">${esc(firstName(user.name))}</span></a>`
     : `<a class="auth-btn hide-sm${current('login')}" href="/login">${icon('log-in')}<span>Log in</span></a><a class="auth-btn${current('register')}" href="/register">${icon('user-plus')}<span>Sign up</span></a>`;
   const mobileExtra = user
     ? `<hr><a href="${HOME}">${icon('layout-dashboard')}My Dashboard</a><a href="#" data-logout>${icon('log-out')}Log out</a>`
@@ -139,14 +140,16 @@ export async function initPortal({ active, title, subtitle = '', actions = '' })
   $('#sidebar').innerHTML = `${brand(HOME)}<div class="side-scroll">${nav}</div>
     <div class="side-foot">
       <a class="side-user${active === 'profile' ? ' active' : ''}" href="/account/profile" ${active === 'profile' ? 'aria-current="page"' : ''} title="Member since ${esc(fmtDate(user.createdAt))}">
-        ${avatar(user.name)}<div><b>${esc(user.name)}</b><span>Profile and Security</span></div>${icon('settings')}</a>
+        ${avatar(user.name, '', user.avatar)}<div><b>${esc(user.name)}</b><span>Profile and Security</span></div>${icon('settings')}</a>
       <div class="side-nav"><button type="button" data-logout><span class="ico">${icon('log-out')}</span><span>Log out</span></button></div>
     </div>`;
   $('#topbar').innerHTML = `
     <button class="btn btn-soft btn-icon menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>
     <div><h1>${esc(title)}</h1>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div>
     <div class="spacer"></div>
+    <div class="notif" id="notif"></div>
     <div class="row" id="topbar-actions">${actions}</div>`;
+  initNotifications($('#notif'));
   const foot = $('.portal-foot');
   if (foot) foot.textContent = `© ${new Date().getFullYear()} ${SITE} Pet Adoption Community`;
 

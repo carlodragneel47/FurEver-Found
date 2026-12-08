@@ -90,7 +90,7 @@ function ownerBlock(owner, pet) {
   if (!owner) return '';
   return `<div class="card card-pad owner-card">
     <span class="label">${pet.isMine ? 'Your listing' : 'Posted by'}</span>
-    <div class="row" style="margin-top:12px;flex-wrap:nowrap">${avatar(owner.name)}<div><b>${esc(owner.name)}</b><div class="small muted">Member since ${esc(fmtDate(owner.memberSince))}</div></div></div>
+    <div class="row" style="margin-top:12px;flex-wrap:nowrap">${avatar(owner.name, '', owner.avatar)}<div><b>${esc(owner.name)}</b><div class="small muted">Member since ${esc(fmtDate(owner.memberSince))}</div></div></div>
     <ul class="list small" style="margin-top:14px">
       <li><span class="muted">${icon('house')} Pets listed</span><b>${owner.listings}</b></li>
       <li><span class="muted">${icon('heart-handshake')} Found homes</span><b>${owner.rehomed}</b></li>

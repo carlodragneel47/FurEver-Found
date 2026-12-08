@@ -9,6 +9,12 @@ const supabaseUrl = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(
 module.exports = {
   port: Number(env.PORT || 3000),
   isProduction: Boolean(env.VERCEL) || env.NODE_ENV === 'production',
+  // Vercel freezes the function once the response is sent, so background work
+  // (notification emails) has to finish first there.
+  serverless: Boolean(env.VERCEL),
+  // Optional: the public address used in links in emails, e.g.
+  // https://furever-found.onrender.com. Without it, the address of the request is used.
+  siteUrl: (env.SITE_URL || '').trim().replace(/\/+$/, ''),
 
   supabase: {
     url: supabaseUrl,

@@ -27,6 +27,7 @@ async function ownerSummary(ownerId) {
   if (!owner) return null;
   return {
     name: shortName(owner.name),
+    avatar: owner.avatar || null,
     memberSince: owner.createdAt,
     listings: pets.filter((p) => !p.hiddenAt).length,
     rehomed: pets.filter((p) => p.status === 'adopted').length,

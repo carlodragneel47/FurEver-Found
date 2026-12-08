@@ -12,6 +12,7 @@ api.use('/', require('./public.routes')); // /stats, /rules
 api.use('/pets', require('./pets.routes'));
 api.use('/match', require('./match.routes'));
 api.use('/applications', require('./applications.routes'));
+api.use('/notifications', require('./notifications.routes'));
 
 api.use(apiNotFound);
 api.use(apiErrorHandler);

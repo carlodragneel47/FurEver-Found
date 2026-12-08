@@ -221,6 +221,17 @@ reloading the page. Each open page checks `GET /api/live` every 4 seconds (pause
 is hidden) and reloads only when something changed; an update waits while a dialog is open, so
 nothing being typed is lost. See [public/js/core/live.js](public/js/core/live.js).
 
+**Notifications**: the bell in the dashboard's top bar tells an owner when someone sends an
+adoption request for one of their pets, and tells an applicant when their request is approved or
+declined (including when the pet went to another applicant or found a home elsewhere). New ones
+pop up as a toast within a few seconds; opening one marks it read and goes to the page where the
+member can act on it. Each notification is also emailed, with a button to that page, unless the
+member turned **Notification emails** off on their Profile page (on by default). Stored in
+the `notifications` table; see [src/services/notifications.js](src/services/notifications.js) and
+[public/js/core/notifications.js](public/js/core/notifications.js). Set `SITE_URL` to the public
+address (for example `https://furever-found.onrender.com`) if the links in the emails should
+point somewhere other than the address the request came in on.
+
 **System log records** (Chapter 3, Research Instrument): log ins, registrations, profile views,
 searches and filters, matching runs, listings, applications, decisions and reports are recorded
 in the `logs` table. View or export them in the Supabase dashboard (**Table Editor → logs →

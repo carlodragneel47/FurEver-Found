@@ -83,9 +83,10 @@ async function deleteAuthUser(userId) {
 // listings, applications and reports (ON DELETE CASCADE in database/schema.sql).
 // Uploaded photos live in Storage, so they are removed separately.
 async function deleteAccount(userId) {
-  const pets = await store.list('pets', { ownerId: userId });
+  const [profile, pets] = await Promise.all([store.get('users', userId), store.list('pets', { ownerId: userId })]);
   await deleteAuthUser(userId);
   for (const pet of pets) await removePhoto(pet.photo);
+  await removePhoto(profile?.avatar);
 }
 
 // Deletes every Supabase Auth account in the project (reset script only).

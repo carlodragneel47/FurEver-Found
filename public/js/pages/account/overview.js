@@ -51,7 +51,7 @@ function renderRequests(received) {
     return;
   }
   $('#requests').innerHTML = `<ul class="list">${received.slice(0, 4).map((a) => `
-    <li><span class="cell-main">${avatar(a.applicant?.name || '?', 'avatar-sm')}<span><b>${esc(a.applicant?.name || 'Deleted account')}</b><span class="sub">wants to adopt ${esc(a.pet?.name || 'your pet')} · ${esc(timeAgo(a.createdAt))}</span></span></span>
+    <li><span class="cell-main">${avatar(a.applicant?.name || '?', 'avatar-sm', a.applicant?.avatar)}<span><b>${esc(a.applicant?.name || 'Deleted account')}</b><span class="sub">wants to adopt ${esc(a.pet?.name || 'your pet')} · ${esc(timeAgo(a.createdAt))}</span></span></span>
       <span class="row" style="gap:10px">${a.pet ? petThumb(a.pet) : ''}${a.matchScore != null ? `<b class="small">${a.matchScore}%</b>` : ''}</span></li>`).join('')}</ul>
     ${received.length > 4 ? `<p class="small muted" style="margin:12px 0 0">And ${received.length - 4} more.</p>` : ''}
     <a class="btn btn-primary btn-sm" style="margin-top:16px" href="/account/requests">${icon('eye')}Review requests</a>`;

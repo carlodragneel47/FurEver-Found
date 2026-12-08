@@ -13,7 +13,10 @@ export const healthBadge = (s) => `<span class="badge ${HEALTH_TONE[s] || ''}">$
 export const appBadge = (s) => `<span class="badge ${APP_TONE[s] || ''}">${esc(LABELS.appStatus[s] || s)}</span>`;
 export const hiddenBadge = () => '<span class="badge b-danger">Hidden</span>';
 
-export const avatar = (name, cls = '') => `<span class="avatar ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;
+// The member's profile picture, or their initials when they have none.
+export const avatar = (name, cls = '', photo = null) => (photo
+  ? `<span class="avatar has-photo ${cls}" aria-hidden="true"><img src="${esc(photo)}" alt="" loading="lazy" decoding="async"></span>`
+  : `<span class="avatar ${cls}" aria-hidden="true">${esc(initials(name))}</span>`);
 
 export function petMedia(pet, { badge = false, eager = false } = {}) {
   const b = badge ? statusBadge(pet.status) : '';

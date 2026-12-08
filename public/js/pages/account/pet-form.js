@@ -63,7 +63,12 @@ export function openPetForm(pet, onSaved, me = null) {
         <div class="field"><label for="f-breed">Breed <span class="faint">(optional)</span></label><input type="text" id="f-breed" name="breed" maxlength="80" placeholder="Aspin, Puspin, Shih Tzu mix" value="${esc(d.breed || '')}"></div>
         <div class="field"><label for="f-species">Species</label><select id="f-species" name="species">${opt([['dog', 'Dog'], ['cat', 'Cat']], d.species)}</select></div>
         <div class="field"><label for="f-sex">Sex</label><select id="f-sex" name="sex">${opt([['male', 'Male'], ['female', 'Female']], d.sex)}</select></div>
-        <div class="field"><label for="f-age">Age in months</label><input type="number" id="f-age" name="ageMonths" min="0" max="300" step="1" required value="${esc(d.ageMonths ?? 0)}"><span class="hint">Example: 2 years is 24 months</span></div>
+        <div class="field"><label for="f-age-y">Age</label>
+          <div class="age-inputs">
+            <input type="number" id="f-age-y" name="ageYears" min="0" max="25" step="1" inputmode="numeric" required value="${Math.floor((d.ageMonths ?? 0) / 12)}" aria-describedby="f-age-hint"><span>years</span>
+            <input type="number" id="f-age-m" name="ageExtraMonths" min="0" max="11" step="1" inputmode="numeric" required value="${(d.ageMonths ?? 0) % 12}" aria-label="and months" aria-describedby="f-age-hint"><span>months</span>
+          </div>
+          <span class="hint" id="f-age-hint">For example 2 years and 3 months. For a puppy or kitten, leave years at 0.</span></div>
         <div class="field"><label for="f-size">Size</label><select id="f-size" name="size">${opt([['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], d.size)}</select></div>
         <div class="field"><label for="f-color">Colour or markings <span class="faint">(optional)</span></label><input type="text" id="f-color" name="color" maxlength="80" value="${esc(d.color || '')}"></div>
         <div class="field"><label for="f-loc">Location</label><input type="text" id="f-loc" name="location" required maxlength="160" placeholder="Barangay, Santa Maria" value="${esc(d.location || '')}"><span class="hint">Barangay and town only. Never your full address.</span></div>
@@ -117,12 +122,16 @@ export function openPetForm(pet, onSaved, me = null) {
     err.innerHTML = '';
     const problem = checkForm(form, {
       name: 'Please enter the pet\'s name.',
-      ageMonths: 'Please enter the age in whole months, from 0 to 300.',
+      ageYears: 'Please enter the age in whole years, from 0 to 25.',
+      ageExtraMonths: 'Please enter the extra months as a whole number from 0 to 11.',
       location: 'Please enter where the pet is (barangay and town).',
       agree: 'Please confirm that you are not selling the pet and the details are true.',
     });
     if (problem) { err.innerHTML = errorBox(problem); err.scrollIntoView({ block: 'nearest' }); return; }
     const fd = new FormData(form);
+    // The listing stores the age in months: 2 years and 3 months → 27.
+    fd.set('ageMonths', String(Number(fd.get('ageYears')) * 12 + Number(fd.get('ageExtraMonths'))));
+    fd.delete('ageYears'); fd.delete('ageExtraMonths');
     BOOL_FIELDS.forEach((f) => fd.set(f, form.elements[f].checked ? 'true' : 'false'));
     fd.set('temperament', $$('[data-temp]:checked', form).map((c) => c.value).join(','));
     if ($('#f-remove', dlg)?.checked) fd.set('removePhoto', 'true');

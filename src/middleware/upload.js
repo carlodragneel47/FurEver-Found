@@ -1,5 +1,6 @@
-// Accepts one pet photo per request. Photos are held in memory only until they
-// are sent to Supabase Storage (a serverless host has no permanent disk).
+// Accepts one photo per request (a pet photo or a profile picture). Photos are
+// held in memory only until they are sent to Supabase Storage (a serverless
+// host has no permanent disk).
 const multer = require('multer');
 const HttpError = require('../lib/http-error');
 const config = require('../config');
@@ -14,5 +15,6 @@ const upload = multer({
 });
 
 const uploadPetPhoto = upload.single('photo');
+const uploadAvatar = upload.single('avatar');
 
-module.exports = { uploadPetPhoto };
+module.exports = { uploadPetPhoto, uploadAvatar };

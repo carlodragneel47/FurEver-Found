@@ -42,7 +42,7 @@ function render() {
   table.innerHTML = `<table class="table-cards">
     <thead><tr><th>Applicant</th><th>Pet</th><th class="num">Match</th><th>Received</th><th>Status</th><th class="num">Action</th></tr></thead>
     <tbody>${rows.map((a) => `<tr>
-      <td><span class="cell-main">${avatar(a.applicant?.name || '?', 'avatar-sm')}<span>${esc(a.applicant?.name || 'Deleted account')}<span class="sub">${esc(a.address)}</span></span></span></td>
+      <td><span class="cell-main">${avatar(a.applicant?.name || '?', 'avatar-sm', a.applicant?.avatar)}<span>${esc(a.applicant?.name || 'Deleted account')}<span class="sub">${esc(a.address)}</span></span></span></td>
       <td data-label="Pet">${a.pet ? `<a class="cell-main" href="/account/pet?id=${a.pet.id}" style="min-width:150px">${petThumb(a.pet)}<span>${esc(a.pet.name)}</span></a>` : '<span class="muted">Removed</span>'}</td>
       <td class="num" data-label="Match">${a.matchScore != null ? `<b>${a.matchScore}%</b>` : '<span class="small muted">No quiz</span>'}</td>
       <td style="white-space:nowrap" data-label="Received">${esc(fmtDate(a.createdAt))}</td>
@@ -75,7 +75,7 @@ function review(a) {
       <div class="grid grid-2" style="gap:18px">
         <div class="card card-pad">
           <span class="label">Applicant</span>
-          <div class="row" style="margin-top:12px;flex-wrap:nowrap">${avatar(u?.name || '?')}<div style="min-width:0"><b>${esc(u?.name || 'Deleted account')}</b><div class="small muted">${u ? `Member since ${esc(fmtDate(u.memberSince))}` : ''}</div></div></div>
+          <div class="row" style="margin-top:12px;flex-wrap:nowrap">${avatar(u?.name || '?', '', u?.avatar)}<div style="min-width:0"><b>${esc(u?.name || 'Deleted account')}</b><div class="small muted">${u ? `Member since ${esc(fmtDate(u.memberSince))}` : ''}</div></div></div>
           <ul class="list small" style="margin-top:12px">
             <li><span class="muted">${icon('phone')} Mobile</span><b>${esc(a.phone)}</b></li>
             ${u?.email ? `<li><span class="muted">${icon('mail')} Email</span><b style="overflow-wrap:anywhere;text-align:right">${esc(u.email)}</b></li>` : ''}

@@ -10,6 +10,7 @@ const rules = require('../services/rules-engine');
 const listings = require('../services/listings');
 const { withUploadedPhoto, removePhoto } = require('../services/photos');
 const { logActivity } = require('../services/activity-log');
+const { notify, declined } = require('../services/notifications');
 const { requireAuth } = require('../middleware/auth');
 const { uploadPetPhoto } = require('../middleware/upload');
 
@@ -156,9 +157,12 @@ router.put('/:id', requireAuth, uploadPetPhoto, asyncHandler(async (req, res) =>
 
   // Rehomed outside the site: close the requests that are still waiting.
   if (status === 'adopted' && existing.status !== 'adopted') {
+    const closed = [];
     for (const a of await store.list('applications', { petId: pet.id, status: 'pending' })) {
       await store.update('applications', a.id, { status: 'rejected', ownerNote: `${pet.name} has already found a home.`, updatedAt: now() });
+      closed.push(declined(a.userId, pet, `${pet.name} has already found a home, so your request was closed. Thank you for offering a home; there are more pets waiting for one.`));
     }
+    await notify(req, closed);
   }
   const changes = existing.status !== pet.status ? `status ${existing.status} → ${pet.status}` : 'details updated';
   await logActivity(req, 'pet_update', `${ref(pet)}: ${changes}`);

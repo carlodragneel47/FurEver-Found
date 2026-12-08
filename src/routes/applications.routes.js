@@ -8,6 +8,7 @@ const store = require('../db/store');
 const rules = require('../services/rules-engine');
 const listings = require('../services/listings');
 const { logActivity } = require('../services/activity-log');
+const { notify, declined } = require('../services/notifications');
 const { requireAuth } = require('../middleware/auth');
 
 const router = Router();
@@ -40,6 +41,13 @@ router.post('/', asyncHandler(async (req, res) => {
     matchScore, status: 'pending', ownerNote: null, createdAt: now(), updatedAt: now(),
   });
   if (!me.phone || !me.address) await store.update('users', me.id, { phone: me.phone || phone, address: me.address || address });
+  await notify(req, [{
+    userId: pet.ownerId,
+    type: 'request_new',
+    title: `New adoption request for ${pet.name}`,
+    body: `${listings.shortName(me.name)} wants to adopt ${pet.name}${matchScore != null ? ` (${matchScore}% match)` : ''}. Review the request and get in touch when you are ready.`,
+    link: '/account/requests',
+  }]);
   await logActivity(req, 'application_submit', `${me.name} → ${pet.name} (#${pet.id}), score ${matchScore ?? 'n/a'}`);
   res.status(201).json({ application });
 }));
@@ -86,7 +94,7 @@ router.get('/received', asyncHandler(async (req, res) => {
         pet: listings.forViewer(pets.find((p) => p.id === a.petId), req.user.id),
         // The phone and address are in the application itself; the email is
         // shared once the owner approves the adoption.
-        applicant: u ? { name: u.name, preferences: u.preferences, memberSince: u.createdAt, ...(a.status === 'approved' ? { email: u.email } : {}) } : null,
+        applicant: u ? { name: u.name, avatar: u.avatar || null, preferences: u.preferences, memberSince: u.createdAt, ...(a.status === 'approved' ? { email: u.email } : {}) } : null,
       };
     }),
   });
@@ -102,19 +110,34 @@ router.put('/:id/decision', asyncHandler(async (req, res) => {
   if (a.status === status) throw new HttpError(400, `This application is already ${status}`);
   if (status === 'approved' && pet.status !== 'available') throw new HttpError(400, `${pet.name} is no longer available`);
 
-  const application = await store.update('applications', a.id, { status, ownerNote: str(req.body.note) || null, updatedAt: now() });
+  const note = str(req.body.note) || null;
+  const application = await store.update('applications', a.id, { status, ownerNote: note, updatedAt: now() });
+  const ownerName = listings.shortName(req.profile.name);
+  const noteText = note ? ` Their note: "${note}"` : '';
+  const toNotify = [];
   if (status === 'approved') {
     // Approving marks the pet adopted and closes the competing applications.
     await store.update('pets', pet.id, { status: 'adopted', updatedAt: now() });
     const others = (await store.list('applications', { petId: pet.id, status: 'pending' })).filter((o) => o.id !== a.id);
     for (const o of others) {
       await store.update('applications', o.id, { status: 'rejected', ownerNote: `${pet.name} has been adopted by another applicant.`, updatedAt: now() });
+      toNotify.push(declined(o.userId, pet, `${pet.name} has been adopted by another applicant. Thank you for offering a home; there are more pets waiting for one.`));
     }
+    toNotify.unshift({
+      userId: a.userId,
+      type: 'application_approved',
+      title: `Your adoption request for ${pet.name} was approved!`,
+      body: `${ownerName} chose you as ${pet.name}'s new family. Their contact details are now in My Applications, so you can arrange the handover.${noteText}`,
+      link: '/account/applications',
+    });
+  } else if (status === 'rejected') {
+    toNotify.push(declined(a.userId, pet, `${ownerName} did not approve your request for ${pet.name} this time.${noteText}`));
   } else if (a.status === 'approved' && pet.status === 'adopted') {
     // Undoing an approval puts the pet back on the adoption list; otherwise it
     // would stay "adopted" with no approved adopter.
     await store.update('pets', pet.id, { status: 'available', updatedAt: now() });
   }
+  await notify(req, toNotify);
   const action = { approved: 'approve', rejected: 'reject', pending: 'reopen' }[status];
   await logActivity(req, 'application_' + action, `Application #${a.id} for ${pet.name}`);
   res.json({ application });

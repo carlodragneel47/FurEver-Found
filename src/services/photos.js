@@ -1,5 +1,6 @@
-// Pet photos uploaded by members are stored in Supabase Storage
-// (bucket "pet-photos"). The sample photos in public/img/pets stay as files.
+// Pet photos and profile pictures uploaded by members are stored in Supabase
+// Storage (bucket "pet-photos"; pets/ and avatars/ folders). The sample photos
+// in public/img/pets stay as files.
 const crypto = require('crypto');
 const { admin } = require('../lib/supabase');
 const { supabase: cfg } = require('../config');
@@ -7,14 +8,14 @@ const { supabase: cfg } = require('../config');
 // The stored extension comes from the (whitelisted) MIME type, never from the
 // client-supplied file name.
 const IMAGE_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
-const FOLDER = 'pets';
+const FOLDERS = ['pets', 'avatars'];
 
 const bucket = () => admin().storage.from(cfg.bucket);
 const publicPrefix = () => `${cfg.url}/storage/v1/object/public/${cfg.bucket}/`;
 
 // Uploads a multer file (memory storage) and returns its public URL.
-async function uploadPhoto(file) {
-  const name = `${FOLDER}/${crypto.randomBytes(10).toString('hex')}${IMAGE_EXT[file.mimetype]}`;
+async function uploadPhoto(file, folder = 'pets') {
+  const name = `${folder}/${crypto.randomBytes(10).toString('hex')}${IMAGE_EXT[file.mimetype]}`;
   const { error } = await bucket().upload(name, file.buffer, { contentType: file.mimetype, cacheControl: '31536000', upsert: false });
   if (error) throw new Error('Photo upload failed: ' + error.message);
   return bucket().getPublicUrl(name).data.publicUrl;
@@ -32,20 +33,22 @@ async function removePhoto(url) {
 
 // Uploads the request's photo (if any), then runs save(photoUrl). If saving
 // fails, the new photo is deleted so no orphan files are left behind.
-async function withUploadedPhoto(file, save) {
-  const photo = file ? await uploadPhoto(file) : null;
+async function withUploadedPhoto(file, save, folder = 'pets') {
+  const photo = file ? await uploadPhoto(file, folder) : null;
   try { return await save(photo); } catch (err) { await removePhoto(photo); throw err; }
 }
 
 // Deletes every uploaded photo (reset script only).
 async function removeAllPhotos() {
-  for (;;) {
-    const { data, error } = await bucket().list(FOLDER, { limit: 1000 });
-    if (error) throw new Error('Could not list photos: ' + error.message);
-    const files = data.filter((f) => f.id).map((f) => `${FOLDER}/${f.name}`);
-    if (!files.length) return;
-    const res = await bucket().remove(files);
-    if (res.error) throw new Error('Could not delete photos: ' + res.error.message);
+  for (const folder of FOLDERS) {
+    for (;;) {
+      const { data, error } = await bucket().list(folder, { limit: 1000 });
+      if (error) throw new Error('Could not list photos: ' + error.message);
+      const files = data.filter((f) => f.id).map((f) => `${folder}/${f.name}`);
+      if (!files.length) break;
+      const res = await bucket().remove(files);
+      if (res.error) throw new Error('Could not delete photos: ' + res.error.message);
+    }
   }
 }
 

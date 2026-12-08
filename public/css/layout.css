@@ -135,7 +135,38 @@ body.portal { display: block; }
 /* Phones: the page's action buttons move to their own line under the title. */
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; gap: 12px 14px; }
-  .topbar > div:not(.spacer):not(.row) { flex: 1; min-width: 0; }
+  .topbar > div:not(.spacer):not(.row):not(.notif) { flex: 1; min-width: 0; }
   .topbar .spacer { display: none; }
   .topbar #topbar-actions:not(:empty) { flex-basis: 100%; }
+}
+
+/* Notifications: the bell in the top bar and its dropdown. */
+.notif { position: relative; flex: none; }
+.notif-btn { position: relative; }
+.notif-count { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: var(--white); font-size: .68rem; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.notif-panel { position: absolute; z-index: 90; top: calc(100% + 10px); right: 0; width: min(380px, calc(100vw - 28px)); border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--neu-lg); overflow: hidden; }
+.notif-panel[hidden] { display: none; }
+.notif-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.notif-read-all { border: 0; background: none; padding: 4px 0; color: var(--primary); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.notif-read-all:hover { text-decoration: underline; }
+.notif-list { max-height: min(440px, 70vh); overflow-y: auto; }
+.notif-item { position: relative; display: flex; gap: 12px; padding: 14px 16px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.notif-item:last-child { border-bottom: 0; }
+.notif-item:hover { background: var(--bg-2); color: var(--ink); }
+.notif-item.unread { background: var(--primary-soft); }
+.notif-item.unread:hover { background: #fdeeb5; }
+.notif-item.unread::after { content: ""; position: absolute; top: 20px; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.notif-item .ico { flex: none; }
+.notif-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-right: 12px; }
+.notif-text b { font-size: .86rem; line-height: 1.35; }
+.notif-text span { font-size: .8rem; color: var(--muted); line-height: 1.45; }
+.notif-text small { font-size: .72rem; color: var(--faint); }
+.notif-empty { padding: 28px 22px; text-align: center; color: var(--muted); font-size: .84rem; }
+.notif-empty .icon { width: 28px; height: 28px; color: var(--faint); }
+.notif-empty p { margin: 8px 0 0; }
+/* Phones: the dropdown spans the screen under the top bar. */
+@media (max-width: 640px) {
+  .notif { position: static; }
+  .topbar { position: relative; }
+  .notif-panel { left: 0; right: 0; width: auto; }
 }

@@ -85,7 +85,7 @@ function parsePetInput(body, existing = {}) {
   const name = str(body.name ?? existing.name, 80);
   if (!name) throw new HttpError(400, 'Pet name is required');
   const ageMonths = Number(body.ageMonths ?? existing.ageMonths ?? 0);
-  if (!Number.isFinite(ageMonths) || ageMonths < 0 || ageMonths > 300) throw new HttpError(400, 'Age (in months) must be between 0 and 300');
+  if (!Number.isFinite(ageMonths) || ageMonths < 0 || ageMonths > 300) throw new HttpError(400, 'Age must be between 0 and 25 years');
   const location = str(body.location ?? existing.location, 160);
   if (!location) throw new HttpError(400, 'Please say where the pet is (barangay and town)');
 

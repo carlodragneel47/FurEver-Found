@@ -10,7 +10,7 @@
 const { Router } = require('express');
 const asyncHandler = require('../lib/async-handler');
 const HttpError = require('../lib/http-error');
-const { str, parseEmail, parseNewAccount, parsePersonName, parseMobile, MIN_PASSWORD } = require('../lib/validation');
+const { str, toBool, parseEmail, parseNewAccount, parsePersonName, parseMobile, MIN_PASSWORD } = require('../lib/validation');
 const config = require('../config');
 const store = require('../db/store');
 const accounts = require('../services/accounts');
@@ -20,6 +20,8 @@ const mailer = require('../services/mailer');
 const { sendCode } = require('../services/verification');
 const { logActivity } = require('../services/activity-log');
 const { requireAuth, toSessionUser } = require('../middleware/auth');
+const { uploadAvatar } = require('../middleware/upload');
+const { withUploadedPhoto, removePhoto } = require('../services/photos');
 
 const router = Router();
 const RESEND = config.codes.resendSeconds;
@@ -132,8 +134,25 @@ router.put('/profile', requireAuth, asyncHandler(async (req, res) => {
   if (req.body.name !== undefined) patch.name = parsePersonName(req.body.name);
   if (req.body.phone !== undefined) patch.phone = parseMobile(req.body.phone);
   if (req.body.address !== undefined) patch.address = str(req.body.address) || null;
+  if (req.body.emailNotifications !== undefined) patch.emailNotifications = toBool(req.body.emailNotifications);
   const user = await store.update('users', req.user.id, patch);
   if (!user) throw new HttpError(401, 'Your account no longer exists. Please log in again.');
+  res.json({ user });
+}));
+
+// Profile picture. The browser crops and shrinks it to a small square before
+// sending it (public/js/pages/profile.js); the server checks the type and size.
+router.put('/avatar', requireAuth, uploadAvatar, asyncHandler(async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'Please choose a photo');
+  const old = req.profile.avatar;
+  const user = await withUploadedPhoto(req.file, (avatar) => store.update('users', req.user.id, { avatar }), 'avatars');
+  await removePhoto(old); // only once the new one is saved
+  res.json({ user });
+}));
+
+router.delete('/avatar', requireAuth, asyncHandler(async (req, res) => {
+  const user = await store.update('users', req.user.id, { avatar: null });
+  await removePhoto(req.profile.avatar);
   res.json({ user });
 }));
 

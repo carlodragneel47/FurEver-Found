@@ -8,7 +8,11 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'there';
 const spaced = (code) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
-function layout({ preheader, heading, intro, code, after }) {
+// The centre of the email: a code to type in, or a button to open the site.
+const codeBox = (code) => `<div style="display:inline-block;padding:16px 28px;background:#feed9f;border:1px solid #d0a823;border-radius:14px;font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:bold;letter-spacing:8px;color:#36332b;">${spaced(code)}</div>`;
+const buttonBox = ({ href, label }, font) => `<a href="${esc(href)}" style="display:inline-block;padding:14px 26px;background:#f7d327;border-radius:14px;font-family:${font};font-size:15px;font-weight:bold;color:#36332b;text-decoration:none;">${esc(label)}</a>`;
+
+function layout({ preheader, heading, intro, code, button, after }) {
   const font = "'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(heading)}</title></head>
@@ -26,7 +30,7 @@ function layout({ preheader, heading, intro, code, after }) {
         <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">${intro}</p>
       </td></tr>
       <tr><td align="center" style="padding:0 32px;">
-        <div style="display:inline-block;padding:16px 28px;background:#feed9f;border:1px solid #d0a823;border-radius:14px;font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:bold;letter-spacing:8px;color:#36332b;">${spaced(code)}</div>
+        ${code ? codeBox(code) : buttonBox(button, font)}
       </td></tr>
       <tr><td style="padding:24px 32px 32px;font-family:${font};color:#6f6a5b;font-size:13px;line-height:1.6;">
         ${after}
@@ -88,4 +92,22 @@ function resetPassword({ name, code }) {
   };
 }
 
-module.exports = { verifyEmail, resetPassword };
+// A notification (new adoption request, decision on a request) as an email,
+// with a button to the dashboard page where the member can act on it.
+function notification({ name, title, body, url, linkLabel }) {
+  const footer = 'You are getting this email because you have a FurEver Found account. You can also see your notifications under the bell in your dashboard.';
+  return {
+    subject: title,
+    preview: body,
+    text: [`Hi ${firstName(name)},`, '', title, '', body, '', `${linkLabel}: ${url}`, '', footer].join('\n'),
+    html: layout({
+      preheader: body,
+      heading: title,
+      intro: `Hi ${esc(firstName(name))}, ${esc(body)}`,
+      button: { href: url, label: linkLabel },
+      after: footer,
+    }),
+  };
+}
+
+module.exports = { verifyEmail, resetPassword, notification };

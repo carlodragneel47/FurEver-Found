@@ -3,6 +3,7 @@ import { $, esc, formData } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { initPortal } from '../core/layout.js';
 import { avatar } from '../core/components.js';
+import { icon } from '../core/icons.js';
 import { fmtDate } from '../core/format.js';
 import { toast, busy, errorBox, modal } from '../core/ui.js';
 import { wirePersonFields, checkForm } from '../core/validate.js';
@@ -12,11 +13,72 @@ const me = await initPortal({ active: 'profile', title: 'Profile and Security', 
 if (me) setup(me);
 
 function header(user) {
-  $('#profile-head').innerHTML = `${avatar(user.name, 'avatar-lg')}<div><h3>${esc(user.name)}</h3><p class="card-sub">Member since ${esc(fmtDate(user.createdAt))}</p></div>`;
+  $('#profile-head').innerHTML = `${avatar(user.name, 'avatar-xl', user.avatar)}
+    <div>
+      <h3>${esc(user.name)}</h3><p class="card-sub">Member since ${esc(fmtDate(user.createdAt))}</p>
+      <div class="avatar-actions">
+        <button type="button" class="btn btn-soft btn-sm" data-avatar-pick>${icon('upload')}${user.avatar ? 'Change photo' : 'Upload photo'}</button>
+        ${user.avatar ? `<button type="button" class="btn btn-soft btn-sm" data-avatar-remove>${icon('trash-2')}Remove</button>` : ''}
+      </div>
+    </div>`;
+  // The same picture in the sidebar.
+  const side = $('.side-user .avatar');
+  if (side) side.outerHTML = avatar(user.name, '', user.avatar);
+}
+
+// Profile picture: cropped to the centre square and shrunk in the browser, so
+// a large phone photo uploads quickly and every page stays light.
+async function squarePhoto(file, size = 400) {
+  let img;
+  try { img = await createImageBitmap(file); } catch { throw new Error('That file could not be opened as a picture. Please choose a JPG, PNG or WebP photo.'); }
+  const side = Math.min(img.width, img.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = Math.min(size, side);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; // transparent PNGs get a white background
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+}
+
+function wireAvatar() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/jpeg,image/png,image/webp,image/gif';
+  input.hidden = true;
+  document.body.appendChild(input);
+
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    await busy($('[data-avatar-pick]'), async () => {
+      try {
+        const form = new FormData();
+        form.append('avatar', await squarePhoto(file), 'avatar.jpg');
+        header((await api('/auth/avatar', { method: 'PUT', form })).user);
+        toast('Your profile picture was updated');
+      } catch (err) { toast(err.message || 'Could not upload the photo. Please try again.', 'error'); }
+    });
+  });
+
+  $('#profile-head').addEventListener('click', async (e) => {
+    if (e.target.closest('[data-avatar-pick]')) input.click();
+    const remove = e.target.closest('[data-avatar-remove]');
+    if (remove) {
+      await busy(remove, async () => {
+        try {
+          header((await api('/auth/avatar', { method: 'DELETE' })).user);
+          toast('Your profile picture was removed');
+        } catch (err) { toast(err.message || 'Could not remove the photo. Please try again.', 'error'); }
+      });
+    }
+  });
 }
 
 function setup(user) {
   header(user);
+  wireAvatar();
   const pf = $('#profile');
   pf.elements.name.value = user.name;
   $('#p-email').value = user.email;
@@ -24,6 +86,7 @@ function setup(user) {
   pf.elements.address.value = user.address || '';
   wirePersonFields(pf);
   wirePasswordToggles();
+  wireEmailSwitch(user);
   $('#delete-account').addEventListener('click', openDeleteAccount);
 
   pf.addEventListener('submit', async (e) => {
@@ -59,6 +122,24 @@ function setup(user) {
         toast('Your password was updated');
       } catch (err) { $('#pw-msg').innerHTML = errorBox(err); }
     });
+  });
+}
+
+// Notification emails on or off. Saved as soon as the switch is flipped; if
+// saving fails, the switch goes back to what is stored.
+function wireEmailSwitch(user) {
+  const box = $('#email-notifications');
+  box.checked = user.emailNotifications !== false;
+  box.addEventListener('change', async () => {
+    const on = box.checked;
+    box.disabled = true;
+    try {
+      await api('/auth/profile', { method: 'PUT', body: { emailNotifications: on } });
+      toast(on ? 'Notification emails turned on' : 'Notification emails turned off. You will still see them under the bell.');
+    } catch (err) {
+      box.checked = !on;
+      toast(err.message || 'Could not save. Please try again.', 'error');
+    } finally { box.disabled = false; }
   });
 }
 

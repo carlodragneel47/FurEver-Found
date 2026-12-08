@@ -44,6 +44,12 @@
 
 .profile-head { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
 .profile-head h3 { margin: 0; }
+.avatar-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+@media (max-width: 400px) { .profile-head .avatar-xl { width: 72px; height: 72px; border-radius: 22px; } }
+/* Profile: the notification emails switch, with a longer label that wraps. */
+.notify-switch { align-items: flex-start; font-weight: 500; line-height: 1.45; }
+.notify-switch .track { margin-top: 2px; }
+.notify-switch input:disabled + .track { opacity: .6; }
 
 /* admin pet dialog photo preview */
 .photo-field { display: flex; align-items: center; gap: 16px; }

@@ -5,12 +5,12 @@ const { admin } = require('../lib/supabase');
 
 // The app calls the accounts table "users"; in Supabase it is public.profiles
 // (linked to Supabase Auth's auth.users).
-const TABLES = { users: 'profiles', pets: 'pets', applications: 'applications', reports: 'reports', emailCodes: 'email_codes', logs: 'logs' };
+const TABLES = { users: 'profiles', pets: 'pets', applications: 'applications', reports: 'reports', emailCodes: 'email_codes', notifications: 'notifications', logs: 'logs' };
 
 // Whitelisted columns per table. Only these are ever written, so extra fields
 // (for example computed "healthChecklist") never reach the database.
 const COLUMNS = {
-  users: ['id', 'name', 'email', 'phone', 'address', 'preferences', 'createdAt'],
+  users: ['id', 'name', 'email', 'phone', 'address', 'preferences', 'emailNotifications', 'avatar', 'createdAt'],
   pets: ['ownerId', 'name', 'species', 'breed', 'sex', 'ageMonths', 'size', 'color', 'energy', 'temperament',
     'goodWithKids', 'goodWithDogs', 'goodWithCats', 'needsYard', 'aloneTolerance', 'training',
     'specialNeeds', 'specialNeedsNotes', 'healthStatus', 'vaccinated', 'dewormed', 'neutered',
@@ -19,9 +19,10 @@ const COLUMNS = {
     'status', 'ownerNote', 'createdAt', 'updatedAt'],
   reports: ['petId', 'reporterId', 'reason', 'details', 'createdAt'],
   emailCodes: ['email', 'purpose', 'codeHash', 'attempts', 'expiresAt', 'createdAt'],
+  notifications: ['userId', 'type', 'title', 'body', 'link', 'readAt', 'createdAt'],
   logs: ['userId', 'action', 'details', 'createdAt'],
 };
-const TIMESTAMP_COLS = new Set(['created_at', 'updated_at', 'hidden_at', 'expires_at']);
+const TIMESTAMP_COLS = new Set(['created_at', 'updated_at', 'hidden_at', 'expires_at', 'read_at']);
 const PAGE = 1000; // Supabase returns at most 1000 rows per request
 
 const toSnake = (s) => s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -87,6 +88,14 @@ async function list(table, where = {}) {
   return rows.map(fromDb);
 }
 
+// The newest `limit` rows matching `where`, newest first.
+async function recent(table, where = {}, limit = 20) {
+  assertTable(table);
+  if (matchesNothing(where)) return [];
+  const q = filter(db(table).select('*'), table, where);
+  return check(table, await q.order('id', { ascending: false }).limit(limit)).map(fromDb);
+}
+
 async function get(table, id) {
   assertTable(table);
   if (!validId(table, id)) return null;
@@ -111,6 +120,17 @@ async function remove(table, id) {
   assertTable(table);
   if (!validId(table, id)) return false;
   return check(table, await db(table).delete().eq('id', id).select('id')).length > 0;
+}
+
+// Updates the rows matching `where` (at least one filter is required) and
+// returns how many changed.
+async function updateWhere(table, where, patch) {
+  assertTable(table);
+  if (!Object.keys(where).length) throw new Error('updateWhere needs at least one filter');
+  if (matchesNothing(where)) return 0;
+  const row = toDb(table, patch);
+  delete row.id;
+  return check(table, await filter(db(table).update(row), table, where).select('id')).length;
 }
 
 // Deletes the rows matching `where` (at least one filter is required).
@@ -146,4 +166,4 @@ async function clear(table) {
   check(table, await db(table).delete().not('id', 'is', null));
 }
 
-module.exports = { list, get, insert, update, remove, removeWhere, count, lastId, clear };
+module.exports = { list, recent, get, insert, update, updateWhere, remove, removeWhere, count, lastId, clear };

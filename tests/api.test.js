@@ -88,9 +88,10 @@ const ageCode = async (email, purpose, { sentSecondsAgo = 0, expired = false }) 
   });
 };
 const inStorage = async (url) => {
-  const fileName = url.split('/').pop();
-  return (await supabase().storage.from('pet-photos').list('pets', { search: fileName })).data.some((f) => f.name === fileName);
+  const [folder, fileName] = url.split('/').slice(-2); // pets/… or avatars/…
+  return (await supabase().storage.from('pet-photos').list(folder, { search: fileName })).data.some((f) => f.name === fileName);
 };
+const pngForm = (field, name) => { const f = new FormData(); f.append(field, new Blob([PNG], { type: 'image/png' }), name); return f; };
 
 before(async () => {
   server = createApp({ serveStatic: true }).listen(0);
@@ -428,6 +429,51 @@ test('marking a pet adopted outside FurEver Found closes waiting requests', asyn
   assert.equal((await owner(`/api/pets/${pet.id}`, { method: 'PUT', json: { color: 'Black' } })).status, 200, 'editable again once relisted');
 });
 
+test('notifications: requests, approvals and declines, in the dashboard and by email', async () => {
+  assert.equal((await guest('/api/notifications')).status, 401, 'members only');
+  // The owner was told about each request: ADOPTER once, R1 twice.
+  let res = await owner('/api/notifications');
+  assert.equal(res.status, 200);
+  const requests = res.data.notifications.filter((n) => n.type === 'request_new');
+  assert.equal(requests.length, 3);
+  assert.equal(res.data.unread, 3);
+  assert.ok(requests.every((n) => n.title.includes(pet.name) && n.link === '/account/requests' && !n.readAt));
+  assert.equal('userId' in requests[0], false, 'account ids stay on the server');
+
+  // The applicants were told about the decisions.
+  const mine = (await adopter('/api/notifications')).data.notifications;
+  assert.deepEqual(mine.map((n) => n.type), ['application_approved']);
+  assert.match(mine[0].body, /See you Saturday!/, 'the owner note is included');
+  const theirs = (await r1('/api/notifications')).data.notifications;
+  assert.deepEqual(theirs.map((n) => n.type), ['application_rejected', 'application_rejected'], 'adopted by another, then found a home');
+
+  // And each one was emailed with a link to the right page.
+  assert.ok(mailsTo(OWNER.email).some((m) => m.subject === `New adoption request for ${pet.name}` && m.text.includes('/account/requests')));
+  assert.ok(mailsTo(ADOPTER.email).some((m) => m.subject === `Your adoption request for ${pet.name} was approved!`));
+  assert.equal(mailsTo(R1.email).filter((m) => m.subject.startsWith('Update on your adoption request')).length, 2);
+
+  // Marking read: one, then the rest; never someone else's.
+  assert.equal((await adopter('/api/notifications/read', { method: 'PUT', json: { ids: [requests[0].id] } })).data.marked, 0, 'cannot mark another member\'s');
+  assert.equal((await owner('/api/notifications/read', { method: 'PUT', json: { ids: [requests[0].id] } })).data.marked, 1);
+  assert.equal((await owner('/api/notifications')).data.unread, 2);
+  assert.equal((await owner('/api/notifications/read', { method: 'PUT', json: {} })).data.marked, 2);
+  res = await owner('/api/notifications');
+  assert.equal(res.data.unread, 0);
+  assert.ok(res.data.notifications.every((n) => n.readAt));
+
+  // Emails are on by default and can be turned off on the Profile page: the
+  // bell still shows the notification, but no email is sent.
+  assert.equal((await owner('/api/auth/me')).data.user.emailNotifications, true);
+  assert.equal((await owner('/api/auth/profile', { method: 'PUT', json: { emailNotifications: false } })).data.user.emailNotifications, false);
+  const sent = mailsTo(OWNER.email).length;
+  const again = await adopter('/api/applications', { method: 'POST', json: { ...APPLY, petId: pet.id } });
+  assert.equal(again.status, 201);
+  assert.equal((await owner('/api/notifications')).data.unread, 1, 'still shown under the bell');
+  assert.equal(mailsTo(OWNER.email).length, sent, 'but not emailed');
+  await adopter(`/api/applications/${again.data.application.id}/withdraw`, { method: 'PUT' });
+  assert.equal((await owner('/api/auth/profile', { method: 'PUT', json: { emailNotifications: true } })).data.user.emailNotifications, true);
+});
+
 // ------------------------------------------------------------------ reports
 test('reports: three members hide a listing', async () => {
   assert.equal((await owner(`/api/pets/${pet.id}/report`, { method: 'POST', json: { reason: 'fake' } })).status, 400, 'not your own listing');
@@ -458,6 +504,32 @@ test('profile: names and mobile numbers are checked and formatted', async () => 
   assert.equal((await adopter('/api/auth/profile', { method: 'PUT', json: { name: 'R2-D2' } })).status, 400);
   assert.equal((await adopter('/api/auth/profile', { method: 'PUT', json: { phone: 'call me' } })).status, 400);
   assert.equal((await adopter('/api/auth/me')).data.user.name, `QA Renamed ${NAME_TAG}`, 'rejected changes were not saved');
+});
+
+test('profile picture: upload, shown to others, replace and remove', async () => {
+  assert.equal((await guest('/api/auth/avatar', { method: 'PUT', form: pngForm('avatar', 'me.png') })).status, 401);
+  assert.equal((await owner('/api/auth/avatar', { method: 'PUT', form: new FormData() })).status, 400, 'a photo is required');
+  const text = new FormData(); text.append('avatar', new Blob(['hello'], { type: 'text/plain' }), 'me.txt');
+  assert.equal((await owner('/api/auth/avatar', { method: 'PUT', form: text })).status, 400, 'images only');
+
+  let res = await owner('/api/auth/avatar', { method: 'PUT', form: pngForm('avatar', 'me.png') });
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  const first = res.data.user.avatar;
+  assert.match(first, /\/storage\/v1\/object\/public\/pet-photos\/avatars\/.+\.png$/);
+  assert.equal((await fetch(first)).status, 200, 'publicly readable');
+  assert.equal((await owner('/api/auth/me')).data.user.avatar, first);
+  assert.equal((await owner(`/api/pets/${pet.id}`)).data.owner.avatar, first, 'shown on the owner card of their pets');
+
+  res = await owner('/api/auth/avatar', { method: 'PUT', form: pngForm('avatar', 'me2.png') });
+  assert.notEqual(res.data.user.avatar, first);
+  assert.equal(await inStorage(first), false, 'the old picture is deleted when replaced');
+
+  const second = res.data.user.avatar;
+  res = await owner('/api/auth/avatar', { method: 'DELETE' });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.user.avatar, null);
+  assert.equal(await inStorage(second), false, 'and when removed');
+  assert.equal((await owner(`/api/pets/${pet.id}`)).data.owner.avatar, null);
 });
 
 test('change password and log in with it', async () => {
@@ -512,11 +584,14 @@ test('delete account removes the member and their data', async () => {
   const res = await r2('/api/pets', { method: 'POST', form: petForm({ ...PET, name: `Gone ${TAG}` }, { blob: new Blob([PNG], { type: 'image/png' }), name: 'gone.png' }) });
   assert.equal(res.status, 201);
   const photo = res.data.pet.photo;
+  const { avatar } = (await r2('/api/auth/avatar', { method: 'PUT', form: pngForm('avatar', 'r2.png') })).data.user;
+  assert.ok(avatar && (await inStorage(avatar)));
   assert.equal((await r2('/api/auth/account', { method: 'DELETE', json: { password: 'wrong' } })).status, 400);
   assert.equal((await r2('/api/auth/account', { method: 'DELETE', json: { password: R2.password } })).status, 200);
   assert.deepEqual((await r2('/api/auth/me')).data, { user: null });
   assert.equal(await store.get('pets', res.data.pet.id), null, 'listings deleted with the account');
   assert.equal(await inStorage(photo), false, 'their photos deleted from storage');
+  assert.equal(await inStorage(avatar), false, 'and their profile picture');
   assert.equal((await r2('/api/auth/login', { method: 'POST', json: { email: R2.email, password: R2.password } })).status, 401);
 });
 
