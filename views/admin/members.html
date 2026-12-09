@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>Members | FurEver Found Admin</title>
+  <link rel="stylesheet" href="/css/pages/portal.css">
+  <link rel="stylesheet" href="/css/pages/admin.css">
+  <script type="module" src="/js/pages/admin/members.js"></script>
+</head>
+<body class="portal" data-portal="admin">
+  <!-- @include portal-top.html -->
+    <main class="content" id="content">
+      <div class="toolbar">
+        <div class="input-wrap"><svg class="icon"><use href="/img/icons.svg#i-search"></use></svg><input type="search" id="q" placeholder="Search name or email" aria-label="Search members"></div>
+        <div class="segmented" role="radiogroup" aria-label="Show" id="filter">
+          <label><input type="radio" name="filter" value="all" checked><span>All members</span></label>
+          <label><input type="radio" name="filter" value="reported"><span>Reported</span></label>
+          <label><input type="radio" name="filter" value="banned"><span>Banned</span></label>
+        </div>
+      </div>
+      <section class="card" id="members"><div class="spinner" role="status" aria-label="Loading"></div></section>
+    </main>
+  <!-- @include portal-bottom.html -->
+</body>
+</html>

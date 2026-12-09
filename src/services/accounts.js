@@ -29,14 +29,46 @@ async function createAccount({ name, email, password, phone = null, address = nu
 }
 
 // Logs in. Returns { user } (the profile) on success, { unconfirmed: true }
-// when the password is right but the email has not been confirmed yet, or {}
-// when the email or password is wrong.
+// when the password is right but the email has not been confirmed yet,
+// { banned: profile } when an admin banned the account, or {} when the email
+// or password is wrong.
 async function logIn(res, email, password) {
   const { authUser, reason } = await session.startSession(res, email, password);
   if (reason === 'unconfirmed') return { unconfirmed: true };
+  if (reason === 'banned') {
+    const profile = await findByEmail(email);
+    return profile?.bannedAt ? { banned: profile } : {};
+  }
   const profile = authUser && (await store.get('users', authUser.id));
   if (!profile) { session.clearCookies(res); return {}; }
+  if (profile.bannedAt) { session.clearCookies(res); return { banned: profile }; }
   return { user: profile };
+}
+
+// Bans or unbans an account (admin Reports and Members pages). The profile
+// holds the ban, which every request checks; Supabase Auth's own ban is set
+// too, so the member's saved sessions cannot be refreshed either.
+async function setBanned(userId, banned, reason = null) {
+  const profile = await store.update('users', userId, banned
+    ? { bannedAt: new Date().toISOString(), banReason: reason }
+    : { bannedAt: null, banReason: null });
+  // ~100 years; 'none' lifts it.
+  const { error } = await admin().auth.admin.updateUserById(userId, { ban_duration: banned ? '876000h' : 'none' });
+  if (error) console.error('Supabase Auth ban could not be updated (the profile ban still applies):', error.message);
+  return profile;
+}
+
+// Creates an admin account, or makes an existing account an admin (and sets
+// its password). Used by `npm run create-admin` and the sample data.
+async function createAdmin({ name, email, password }) {
+  const existing = await findByEmail(email);
+  if (existing) {
+    const { error } = await admin().auth.admin.updateUserById(existing.id, { password, email_confirm: true, ban_duration: 'none' });
+    if (error) throw new Error('Could not update the account: ' + error.message);
+    return store.update('users', existing.id, { role: 'admin', bannedAt: null, banReason: null });
+  }
+  const profile = await createAccount({ name, email, password, emailConfirmed: true });
+  return store.update('users', profile.id, { role: 'admin' });
 }
 
 async function findByEmail(email) {
@@ -100,6 +132,6 @@ async function deleteAllAccounts() {
 }
 
 module.exports = {
-  createAccount, logIn, findByEmail, isEmailConfirmed, confirmEmail,
+  createAccount, createAdmin, setBanned, logIn, findByEmail, isEmailConfirmed, confirmEmail,
   checkPassword, setPassword, resetPassword, deleteAccount, deleteAllAccounts,
 };

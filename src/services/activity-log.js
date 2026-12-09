@@ -14,12 +14,14 @@ async function logActivity(req, action, details = '') {
 }
 
 // The logged actions that change what other members see: pets posted, edited,
-// adopted, hidden or removed, and adoption requests sent or decided. Views,
-// searches and log ins are left out, so they never trigger a refresh.
+// adopted, hidden or removed, adoption requests sent or decided, and reports
+// and admin decisions (the admin pages refresh too). Views, searches and log
+// ins are left out, so they never trigger a refresh.
 const DATA_CHANGES = [
-  'pet_create', 'pet_update', 'pet_delete', 'pet_hidden',
+  'pet_create', 'pet_update', 'pet_delete', 'pet_hidden', 'pet_report', 'member_report',
   'application_submit', 'application_withdraw', 'application_approve', 'application_reject', 'application_reopen',
   'register', 'account_delete',
+  'member_ban', 'member_unban', 'report_dismiss', 'listing_restore', 'listing_hide', 'listing_remove',
 ];
 
 // A number that grows every time one of DATA_CHANGES happens (the id of the

@@ -4,16 +4,17 @@ const { Router } = require('express');
 const asyncHandler = require('../lib/async-handler');
 const store = require('../db/store');
 const rules = require('../services/rules-engine');
+const listings = require('../services/listings');
 
 const router = Router();
 
 router.get('/stats', asyncHandler(async (req, res) => {
   const [available, adopted, members] = await Promise.all([
-    store.count('pets', { status: 'available', hiddenAt: null }),
+    listings.publicPets('available'),
     store.count('pets', { status: 'adopted' }),
-    store.count('users'),
+    store.count('users', { role: 'member' }),
   ]);
-  res.json({ available, adopted, members });
+  res.json({ available: available.length, adopted, members });
 }));
 
 router.get('/rules', (req, res) => res.json(rules.describeRules()));

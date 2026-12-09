@@ -2,8 +2,8 @@
 // Used by scripts/seed.js and scripts/reset.js.
 const store = require('./store');
 const rules = require('../services/rules-engine');
-const { createAccount } = require('../services/accounts');
-const { SAMPLE_PASSWORD, MEMBERS, PETS, APPLICATIONS } = require('./seed-data');
+const { createAccount, createAdmin } = require('../services/accounts');
+const { SAMPLE_PASSWORD, ADMIN, MEMBERS, PETS, APPLICATIONS } = require('./seed-data');
 
 const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 const samplePhoto = (name) => `/img/pets/${name.toLowerCase()}.jpg`;
@@ -38,11 +38,15 @@ async function seed() {
       const ev = rules.evaluatePet(rules.normalizePreferences(user.preferences), { ...pet, status: 'available' });
       matchScore = ev.eligible ? ev.score : 0;
     }
+    const decidedAt = daysAgo(Math.max(0, a.days - 1));
     await store.insert('applications', {
       userId: user.id, petId: pet.id, phone: user.phone, address: user.address, reason: a.reason, homeVisitOk: true,
-      matchScore, status: a.status, ownerNote: a.note || null, createdAt: daysAgo(a.days), updatedAt: daysAgo(Math.max(0, a.days - 1)),
+      matchScore, status: a.status, ownerNote: a.note || null, createdAt: daysAgo(a.days), updatedAt: decidedAt,
     });
+    // An approved request is when the pet was adopted.
+    if (a.status === 'approved') await store.update('pets', pet.id, { adoptedAt: decidedAt });
   }
+  await createAdmin({ ...ADMIN, password: SAMPLE_PASSWORD });
 
   await store.insert('logs', { userId: null, action: 'system', details: 'Database initialised with sample data', createdAt: now });
   return true;

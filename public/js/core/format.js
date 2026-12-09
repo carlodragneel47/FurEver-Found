@@ -11,7 +11,8 @@ export const LABELS = {
   appStatus: { pending: 'Pending review', approved: 'Approved', rejected: 'Not approved', withdrawn: 'Withdrawn' },
   ageGroup: { young: 'Young', adult: 'Adult', senior: 'Senior' },
   yesNo: { yes: 'Yes', no: 'No', unknown: 'Not yet assessed' },
-  reportReason: { selling: 'Asking for money or selling the pet', fake: 'Fake or misleading listing', mistreatment: 'Signs of neglect or mistreatment', inappropriate: 'Offensive or inappropriate content', other: 'Something else' },
+  reportReason: { selling: 'Asking for money or selling the pet', fake: 'Fake or misleading listing', mistreatment: 'Signs of neglect or mistreatment', inappropriate: 'Offensive or inappropriate content', unrelated: 'Not a pet for adoption (unrelated post)', other: 'Something else' },
+  memberReportReason: { harassment: 'Rude, abusive or threatening messages', scam: 'Asking for money or a scam', spam: 'Spam or messages unrelated to adoption', unrelated: 'Posts that are not about pet adoption', fake: 'Fake account or pretending to be someone else', other: 'Something else' },
 };
 
 export const PREF_LABELS = {

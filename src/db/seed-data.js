@@ -20,6 +20,10 @@ const MEMBERS = [
     preferences: null },
 ];
 
+// The sample admin account: opens the admin dashboard (/admin/) instead of
+// the member dashboard. Same password as the sample members.
+const ADMIN = { name: 'FurEver Admin', email: 'admin@furever.local' };
+
 // Pets posted by the members above (owner = the member's email).
 const PETS = [
   { owner: 'liza@furever.local', name: 'Bantay', species: 'dog', breed: 'Aspin (Asong Pinoy)', sex: 'male', ageMonths: 30, size: 'medium', color: 'Brown with white chest', energy: 'moderate', temperament: ['friendly', 'protective', 'affectionate'], goodWithKids: 'yes', goodWithDogs: 'yes', goodWithCats: 'unknown', needsYard: false, aloneTolerance: 'medium', training: 'basic', specialNeeds: false, healthStatus: 'healthy', vaccinated: true, dewormed: true, neutered: true, status: 'available', listedDays: 30, location: 'Poblacion, Santa Maria', description: 'Found guarding a sari-sari store during the rainy season. Bantay is loyal, calm indoors and loves short evening walks. He already knows "sit" and "stay". I have fostered him for four months and he is ready for a family of his own.' },
@@ -48,4 +52,4 @@ const APPLICATIONS = [
   { email: 'miguel.garcia@example.com', pet: 'Kisses', status: 'pending', days: 1, reason: 'We have a backyard and two kids who love dogs. Kisses looks like a great fit for our weekend hikes.' },
 ];
 
-module.exports = { SAMPLE_PASSWORD, MEMBERS, PETS, APPLICATIONS };
+module.exports = { SAMPLE_PASSWORD, ADMIN, MEMBERS, PETS, APPLICATIONS };

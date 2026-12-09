@@ -1,0 +1,76 @@
+/* Admin dashboard (views/admin): filters, charts, reports and members. */
+
+.nowrap { white-space: nowrap; }
+
+/* ------------------------------------------------------------- filters */
+.admin-filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px 32px; }
+.admin-filter { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+.admin-custom { display: flex; gap: 12px; flex-wrap: wrap; }
+.admin-custom[hidden] { display: none; }
+.admin-custom .field { min-width: 150px; }
+.admin-range { margin: 0; }
+/* Refetching keeps the current figures, faded, instead of a blank page. */
+#ranged { transition: opacity .2s; }
+#ranged.is-loading { opacity: .55; pointer-events: none; }
+
+/* ------------------------------------------------------------- charts */
+.chart { position: relative; min-height: 240px; }
+.chart[hidden], .chart-table-box[hidden] { display: none; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { stroke: var(--line-2); stroke-width: 1; }
+.chart .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .peak { fill: var(--ink); font-size: 12px; font-weight: 700; }
+.chart .bar { transition: opacity .15s; }
+.chart svg:hover .bar:not(.on) { opacity: .55; }
+.chart .hit { fill: transparent; cursor: default; }
+.chart-empty { position: absolute; inset: 0 0 30px 34px; display: grid; place-items: center; margin: 0; font-size: .86rem; color: var(--muted); pointer-events: none; }
+.chart-tip { position: absolute; z-index: 5; padding: 8px 12px; border-radius: 10px; background: var(--white); border: 1px solid var(--line); box-shadow: var(--neu); font-size: .8rem; line-height: 1.4; color: var(--muted); pointer-events: none; white-space: nowrap; }
+.chart-tip b { font-size: 1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.chart-tip span { color: var(--ink-2); }
+.chart-table { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); }
+.chart-table th { position: sticky; top: 0; background: var(--surface); }
+.chart-table td, .chart-table th { padding: 8px 14px; }
+
+.list-more { display: flex; justify-content: center; padding-top: 14px; }
+
+/* ------------------------------------------------------------- reports */
+.seg-count { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--danger); color: var(--white); font-size: .7rem; text-align: center; }
+.seg-count[hidden] { display: none; }
+.report-card { display: flex; flex-direction: column; gap: 14px; }
+.report-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.report-who { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.report-who > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.report-who b { font-size: 1.02rem; }
+.report-who .badge { vertical-align: middle; }
+.report-ban { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--danger-soft); color: #8f2923; }
+.report-ban .icon { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.report-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.report-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.report-item:last-child { border-bottom: 0; }
+.report-reason { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .92rem; }
+.report-item blockquote { margin: 6px 0; padding: 8px 12px; border-left: 3px solid var(--line-2); border-radius: 0 8px 8px 0; background: var(--bg-2); font-size: .88rem; white-space: pre-line; }
+.report-item .link-btn { display: inline-flex; align-items: center; gap: 4px; font-size: inherit; }
+.report-item .link-btn .icon { width: 14px; height: 14px; }
+.report-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 560px) { .report-head { flex-direction: column; } }
+
+/* the conversation viewer */
+.convo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.convo-msg { padding: 10px 14px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); }
+.convo-msg.reported { border-color: rgba(194, 65, 58, .45); background: #fdf3f1; }
+.convo-msg > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .8rem; }
+.convo-msg > div span { color: var(--muted); }
+.convo-msg time, .convo-system time { margin-left: auto; color: var(--faint); font-size: .74rem; }
+.convo-msg p { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.convo-system { display: flex; gap: 10px; align-items: center; font-size: .8rem; color: var(--muted); font-style: italic; padding: 0 4px; }
+
+/* the listing viewer */
+.admin-listing { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; }
+.admin-listing-photo .pet-media { border-radius: var(--r); overflow: hidden; }
+@media (max-width: 560px) { .admin-listing { grid-template-columns: minmax(0, 1fr); } }
+
+/* ------------------------------------------------------------- members */
+#members .sub { display: block; font-size: .76rem; }
+#members td.num .sub { display: inline; }
+.ban-why { max-width: 220px; white-space: normal; }

@@ -2,8 +2,29 @@
 // them, and which fields leave the server.
 const store = require('../db/store');
 
-// Listings hidden after reports are only visible to the member who posted them.
-const visibleTo = (pet, userId) => !pet.hiddenAt || pet.ownerId === userId;
+// Listings hidden after reports, or posted by a member an admin banned, are
+// only visible to the member who posted them.
+
+// The ids of the members an admin has banned.
+async function bannedIds() {
+  return new Set((await store.list('users', { bannedAt: { notNull: true } })).map((u) => u.id));
+}
+
+// The listings other members may see: available (or adopted) and not hidden,
+// leaving out those of banned members.
+async function publicPets(status = 'available') {
+  const [pets, banned] = await Promise.all([store.list('pets', { status, hiddenAt: null }), bannedIds()]);
+  return pets.filter((p) => !banned.has(p.ownerId));
+}
+
+// Whether a member (or a guest, userId null) may see one listing.
+async function canSee(pet, userId) {
+  if (!pet) return false;
+  if (pet.ownerId === userId) return true;
+  if (pet.hiddenAt) return false;
+  const owner = await store.get('users', pet.ownerId);
+  return Boolean(owner) && !owner.bannedAt;
+}
 
 // The fields every visitor may see. The owner's account id never leaves the
 // server; `isMine` tells the page whether to show the owner's controls.
@@ -37,4 +58,4 @@ async function ownerSummary(ownerId) {
 // Contact details, shared only between an owner and the adopter they approved.
 const contactCard = (profile) => (profile ? { name: profile.name, email: profile.email, phone: profile.phone || null } : null);
 
-module.exports = { visibleTo, forViewer, shortName, ownerSummary, contactCard };
+module.exports = { bannedIds, publicPets, canSee, forViewer, shortName, ownerSummary, contactCard };

@@ -9,6 +9,7 @@ import { toast } from './ui.js';
 import { inPortal } from './links.js';
 import { onLiveChange, onMessageChange } from './live.js';
 import { initNotifications } from './notifications.js';
+import { startTour, shouldStartTour } from './tour.js';
 
 const SITE = 'FurEver Found';
 let me;
@@ -124,6 +125,7 @@ export async function initPage(active, { title, subtitle = '', actions = '' } = 
 export async function initPortal({ active, title, actions = '' }) {
   const user = await getMe();
   if (!user) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return null; }
+  if (user.role === 'admin') { location.href = '/admin/'; return null; }
   document.title = `${title} | ${SITE}`;
   const heading = $('#page-title');
   if (heading) heading.textContent = title;
@@ -144,6 +146,7 @@ export async function initPortal({ active, title, actions = '' }) {
           <div class="account-who">${avatar(user.name, '', user.avatar)}<div><b>${esc(user.name)}</b><span>Member since ${esc(fmtDate(user.createdAt))}</span></div></div>
           <a href="/account/profile"${current('profile')}>${icon('settings')}Profile and Security</a>
           <a href="/account/rules"${current('rules')}>${icon('list-checks')}How Matching Works</a>
+          <button type="button" data-tour>${icon('sparkles')}Take the tour</button>
           <button type="button" data-logout>${icon('log-out')}Log out</button>
         </div>
       </div>
@@ -155,8 +158,81 @@ export async function initPortal({ active, title, actions = '' }) {
   const foot = $('.portal-foot');
   if (foot) foot.textContent = `© ${new Date().getFullYear()} ${SITE} Pet Adoption Community`;
 
-  // The account menu and, on small screens, the page menu: one open at a time,
-  // closed by clicking elsewhere or Escape.
+  wireAppHeader();
+  refreshRequestCount();
+  onLiveChange(refreshRequestCount);
+  refreshMessageCount();
+  onMessageChange(refreshMessageCount);
+
+  // The walkthrough: on its own on a new member's first visit, and from the
+  // account menu whenever they want it again.
+  $('[data-tour]', $('#app-header')).addEventListener('click', () => {
+    $('#account-panel').hidden = true;
+    $('#app-header .account-btn').setAttribute('aria-expanded', 'false');
+    startTour(user);
+  });
+  if (shouldStartTour(user)) setTimeout(() => startTour(user, { first: true }), 500);
+  return user;
+}
+
+// ------------------------------------------------------------------ admin dashboard
+// Admin accounts work in their own area (/admin/): the site figures, reports
+// from members, and the member list. Members are sent away by the server.
+const ADMIN_NAV = [
+  ['overview', '/admin/', 'Dashboard', 'layout-dashboard'],
+  ['reports', '/admin/reports', 'Reports', 'flag'],
+  ['members', '/admin/members', 'Members', 'users'],
+];
+
+export async function initAdmin({ active, title }) {
+  const user = await getMe();
+  if (!user) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return null; }
+  if (user.role !== 'admin') { location.href = HOME; return null; }
+  document.title = `${title} | ${SITE} Admin`;
+  const heading = $('#page-title');
+  if (heading) heading.textContent = title;
+
+  const current = (key) => (active === key ? ' class="active" aria-current="page"' : '');
+  const links = ADMIN_NAV.map(([key, href, text, ic]) => `<a href="${href}"${current(key)}>${icon(ic)}<span>${text}</span>${key === 'reports' ? '<span class="count hidden" id="report-count"></span>' : ''}</a>`).join('');
+  $('#app-header').innerHTML = `<div class="app-bar">
+    ${brand('/admin/').replace('Pet Adoption Community', 'Admin Dashboard')}
+    <nav class="app-nav" id="app-nav" aria-label="Main">${links}</nav>
+    <div class="app-actions">
+      <div class="account">
+        <button type="button" class="account-btn" aria-haspopup="true" aria-expanded="false" aria-controls="account-panel" aria-label="Your account">
+          ${avatar(user.name, '', user.avatar)}<span class="account-name">${esc(firstName(user.name))}</span>${icon('chevron-down')}
+        </button>
+        <div class="account-panel" id="account-panel" hidden>
+          <div class="account-who">${avatar(user.name, '', user.avatar)}<div><b>${esc(user.name)}</b><span>Administrator · ${esc(user.email)}</span></div></div>
+          <button type="button" data-logout>${icon('log-out')}Log out</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-soft btn-icon app-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="app-nav">${icon('menu')}</button>
+    </div>
+  </div>`;
+  const foot = $('.portal-foot');
+  if (foot) foot.textContent = `© ${new Date().getFullYear()} ${SITE} Admin`;
+  wireAppHeader();
+  refreshReportCount();
+  onLiveChange(refreshReportCount);
+  return user;
+}
+
+// Members and listings with reports waiting for review, next to Reports.
+export function refreshReportCount() {
+  api('/admin/counts').then((counts) => {
+    const n = counts.reportedMembers + counts.reportedListings;
+    const c = $('#report-count');
+    if (!c) return;
+    c.textContent = n;
+    c.classList.toggle('hidden', !n);
+    c.setAttribute('aria-label', `${n} waiting for review`);
+  }).catch(() => {});
+}
+
+// The account menu and, on small screens, the page menu: one open at a time,
+// closed by clicking elsewhere or Escape.
+function wireAppHeader() {
   const header = $('#app-header');
   const accountBtn = $('.account-btn', header); const panel = $('#account-panel');
   const menuBtn = $('.app-menu-btn', header); const nav = $('#app-nav');
@@ -175,11 +251,6 @@ export async function initPortal({ active, title, actions = '' }) {
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setAccount(false); setMenu(false); } });
   $$('[data-logout]', header).forEach((b) => b.addEventListener('click', logout));
-  refreshRequestCount();
-  onLiveChange(refreshRequestCount);
-  refreshMessageCount();
-  onMessageChange(refreshMessageCount);
-  return user;
 }
 
 // Shows the member's new name or picture in the top bar (Profile page).

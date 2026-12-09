@@ -111,7 +111,8 @@ async function cannotSend(convo, profile) {
   if (!OPEN.includes(convo.app.status)) {
     return { status: 400, message: `This request was ${convo.app.status === 'withdrawn' ? 'withdrawn' : 'declined'}, so the conversation is closed` };
   }
-  const [mine, theirs] = await Promise.all([relation(profile.id, convo.otherId), relation(convo.otherId, profile.id)]);
+  const [mine, theirs, person] = await Promise.all([relation(profile.id, convo.otherId), relation(convo.otherId, profile.id), store.get('users', convo.otherId)]);
+  if (person?.bannedAt) return { status: 403, message: 'This member\'s account has been suspended, so the conversation is closed.' };
   if (mine === 'block') return { status: 403, message: 'You blocked this member. Unblock them to send messages.' };
   if (theirs === 'block') return { status: 403, message: 'You can no longer reply to this conversation.' };
   return null;
@@ -217,11 +218,12 @@ async function unread(userId) {
 async function thread(convo, profile, after = 0) {
   const { app, pet, role, otherId } = convo;
   const userId = profile.id;
-  const [messages, person, mine, theirs] = await Promise.all([
+  const [messages, person, mine, theirs, reported] = await Promise.all([
     store.list('messages', { applicationId: app.id }),
     store.get('users', otherId),
     relation(userId, otherId),
     relation(otherId, userId),
+    store.count('userReports', { targetId: otherId, reporterId: userId, resolvedAt: null }),
   ]);
   const latest = messages.length ? messages[messages.length - 1].id : 0;
   await Promise.all([markRead(convo, userId, latest), touchDelivered(userId)]);
@@ -247,6 +249,10 @@ async function thread(convo, profile, after = 0) {
       blocked: mine === 'block',
       // Only a block is shown to the other person; ignoring is private.
       blockedByThem: theirs === 'block',
+      // The other person was banned by an admin: the chat is read-only.
+      suspended: Boolean(person?.bannedAt),
+      // You reported them and the admin has not reviewed it yet.
+      reported: reported > 0,
     },
     messages: messages.filter((m) => m.id > after).map((m) => ({ id: m.id, kind: m.kind, body: m.body, createdAt: m.createdAt, mine: m.senderId === userId })),
   };

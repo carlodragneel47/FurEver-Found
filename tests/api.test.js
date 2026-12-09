@@ -25,6 +25,7 @@ const ADOPTER = member('adopter', 'QA Adopter'); // signs up through the API and
 const R1 = member('rone', 'QA Neighbour');       // second applicant and reporter
 const R2 = member('rtwo', 'QA Reporter');        // third reporter, then deletes their account
 const PENDING = member('pending', 'QA Pending'); // signs up and tries the confirmation code rules
+const ADMIN = member('admin', 'QA Admin');       // reviews reports, bans and unbans
 // 1×1 PNG, for the photo upload test.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const PET = { species: 'dog', sex: 'male', size: 'medium', ageMonths: '24', energy: 'moderate', healthStatus: 'healthy', location: 'Poblacion, Santa Maria', temperament: 'friendly,calm', goodWithKids: 'yes', vaccinated: 'true', agree: 'true' };
@@ -51,7 +52,7 @@ function client() {
     }
     const type = res.headers.get('content-type') || '';
     const data = type.includes('json') ? await res.json() : await res.text();
-    return { status: res.status, location: res.headers.get('location'), data };
+    return { status: res.status, location: res.headers.get('location'), headers: res.headers, data };
   };
 }
 
@@ -60,7 +61,9 @@ const owner = client();
 const adopter = client();
 const r1 = client();
 const r2 = client();
-let pet;          // OWNER's listing used through the flow
+const adminC = client();
+let adminId;
+let pet;        // OWNER's listing used through the flow
 let application;  // ADOPTER's application for it
 
 const logIn = async (c, u) => {
@@ -99,6 +102,8 @@ before(async () => {
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://localhost:${server.address().port}`;
   for (const u of [OWNER, R1, R2]) created.userIds.push((await accounts.createAccount({ ...u, emailConfirmed: true })).id);
+  adminId = (await accounts.createAdmin(ADMIN)).id;
+  created.userIds.push(adminId);
 });
 
 after(async () => {
@@ -123,7 +128,7 @@ test('public pages and assets load', async () => {
   assert.equal((await guest('/dashboard')).location, '/account/');
   assert.equal((await guest('/pets.html?species=dog')).location, '/pets?species=dog');
   assert.equal((await guest('/care')).location, '/rehome', 'old Rescue and Care page');
-  assert.equal((await guest('/admin/pets')).location, '/account/', 'old Admin Console');
+  assert.match((await guest('/admin/')).location, /^\/login\?next=%2Fadmin%2F/, 'admin dashboard needs a log in');
 });
 
 test('pages are assembled from the shared partials', async () => {
@@ -183,7 +188,7 @@ test('sign up, confirm the email with the code, and log in', async () => {
   created.userIds.push(profile.id);
   assert.equal(profile.phone, '0917 111 2222');
   assert.equal(profile.name, `María-José O'Brien ${NAME_TAG}`, 'accents, hyphens and apostrophes allowed');
-  assert.equal('role' in profile, false, 'there are no roles');
+  assert.equal(profile.role, 'member', 'sign-ups are always members, never admins');
   assert.deepEqual((await adopter('/api/auth/me')).data, { user: null }, 'not logged in until the email is confirmed');
 
   const mail = mailsTo(ADOPTER.email).at(-1);
@@ -280,6 +285,8 @@ test('members stay inside the dashboard', async () => {
   assert.equal((await owner('/account/pets.html')).status, 404);
   assert.equal((await owner('/reset-password')).location, '/account/', 'already logged in');
   assert.equal((await owner('/verify-email')).location, '/account/', 'already logged in');
+  assert.equal((await owner('/admin/')).location, '/account/', 'members cannot open the admin dashboard');
+  assert.equal((await owner('/api/admin/overview')).status, 404, 'nor the admin API');
 });
 
 // ------------------------------------------------------------------ listings
@@ -636,6 +643,84 @@ test('reports: three members hide a listing', async () => {
   assert.ok((await owner('/api/pets?mine=1')).data.pets.find((p) => p.id === pet.id).hiddenAt);
 });
 
+// ------------------------------------------------------------------ admin
+test('admin: own dashboard, figures, reported listings and members', async () => {
+  const res = await adminC('/api/auth/login', { method: 'POST', json: { email: ADMIN.email, password: ADMIN.password } });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.user.role, 'admin');
+  assert.equal((await adminC('/')).location, '/admin/', 'admins always land on the admin dashboard');
+  assert.equal((await adminC('/account/')).location, '/admin/');
+  assert.equal((await adminC('/login')).location, '/admin/');
+  for (const path of ['/admin/', '/admin/reports', '/admin/members']) assert.equal((await adminC(path)).status, 200, path);
+  assert.equal((await adminC('/admin/nope')).status, 404);
+
+  const from = new Date(Date.now() - 864e5).toISOString();
+  const overview = await adminC(`/api/admin/overview?from=${encodeURIComponent(from)}`);
+  assert.equal(overview.status, 200);
+  assert.ok(overview.data.posted.some((p) => p.id === pet.id), 'pets posted in the range are listed');
+  assert.ok(overview.data.adopted.every((p) => p.adoptedAt >= from), 'adoptions are counted by adoption date');
+  assert.ok(overview.data.totals.reportedListings >= 1);
+  assert.equal((await adminC('/api/admin/overview?from=2026-02-01&to=2026-01-01')).status, 400, 'start before end');
+
+  // The listing three members reported is waiting; the admin shows it again.
+  const listings = await adminC('/api/admin/reports/listings');
+  const group = listings.data.groups.find((g) => g.pet.id === pet.id);
+  assert.equal(group.reports.length, 3);
+  assert.equal(group.owner.email, OWNER.email);
+  assert.equal((await adminC(`/api/admin/listings/${pet.id}/restore`, { method: 'POST' })).data.resolved, 3);
+  assert.equal((await guest(`/api/pets/${pet.id}`)).status, 200, 'shown again');
+  assert.ok(!(await adminC('/api/admin/reports/listings')).data.groups.some((g) => g.pet.id === pet.id), 'no longer waiting');
+  assert.ok((await adminC('/api/admin/reports/listings?status=resolved')).data.groups.some((g) => g.pet.id === pet.id), 'kept as reviewed');
+});
+
+test('members report members; admins ban and unban them', async () => {
+  // From a conversation (the adopter's request) and from a pet's profile.
+  assert.equal((await adopter('/api/reports/member', { method: 'POST', json: { applicationId: application.id, reason: 'boring' } })).status, 400, 'reason must be valid');
+  assert.equal((await adopter('/api/reports/member', { method: 'POST', json: { applicationId: application.id, reason: 'scam', details: `Asked for a deposit ${TAG}` } })).status, 201);
+  assert.equal((await adopter('/api/reports/member', { method: 'POST', json: { applicationId: application.id, reason: 'spam' } })).status, 409, 'one open report per member');
+  assert.equal((await adopter(`/api/messages/${application.id}`)).data.conversation.reported, true);
+  assert.equal((await owner('/api/reports/member', { method: 'POST', json: { petId: pet.id, reason: 'spam' } })).status, 400, 'not yourself');
+  assert.equal((await r1('/api/reports/member', { method: 'POST', json: { petId: pet.id, reason: 'unrelated' } })).status, 201);
+  assert.equal((await r1(`/api/pets/${pet.id}`)).data.reportedOwner, true);
+  assert.equal((await r1('/api/reports/member', { method: 'POST', json: { applicationId: application.id, reason: 'spam' } })).status, 404, 'only your own conversations');
+
+  const owners = (await adminC('/api/admin/reports/members')).data.groups;
+  const group = owners.find((g) => g.member.email === OWNER.email);
+  assert.equal(group.reports.length, 2);
+  assert.ok(group.reports.some((r) => r.applicationId === application.id));
+  const convo = await adminC(`/api/admin/conversations/${application.id}`);
+  assert.equal(convo.status, 200, 'the admin can read the reported chat');
+  assert.equal(convo.data.messages[0].role, 'applicant', 'it opens with the request');
+  assert.equal((await owner('/api/admin/reports/members')).status, 404, 'members cannot');
+
+  // Ban: a reason is required; the owner is logged out and cannot log in.
+  const ownerId = group.member.id;
+  const waiting = (await adopter('/api/applications', { method: 'POST', json: { ...APPLY, petId: pet.id } })).data.application.id;
+  assert.equal((await adminC(`/api/admin/members/${ownerId}/ban`, { method: 'PUT', json: { reason: '' } })).status, 400);
+  assert.equal((await adminC(`/api/admin/members/${ownerId}/ban`, { method: 'PUT', json: { reason: `Scam ${TAG}` } })).status, 200);
+  // Supabase Auth refuses the session at once. Whatever the open page asks for
+  // next (here a public list), the answer says the account is suspended and why.
+  const ended = await owner('/api/pets?mine=1');
+  assert.match(decodeURIComponent(ended.headers.get('x-account-suspended') || ''), /suspended.*Scam/, 'the page is told why the session ended');
+  assert.deepEqual((await owner('/api/auth/me')).data, { user: null }, 'and the session cookies are gone');
+  const login = await owner('/api/auth/login', { method: 'POST', json: { email: OWNER.email, password: OWNER.password } });
+  assert.equal(login.status, 403);
+  assert.equal(login.data.banned, true);
+  assert.match(login.data.error, /suspended.*Scam/);
+  assert.equal((await guest(`/api/pets/${pet.id}`)).status, 404, 'their listings are hidden');
+  assert.ok(!(await guest('/api/pets')).data.pets.some((p) => p.id === pet.id));
+  assert.equal((await store.get('applications', waiting)).status, 'rejected', 'requests for their pets are closed');
+  assert.equal((await adopter(`/api/messages/${waiting}`)).data.conversation.suspended, true, 'the chat says so');
+  assert.ok(!(await adminC('/api/admin/reports/members')).data.groups.some((g) => g.member.id === ownerId), 'their reports are resolved');
+  assert.ok((await adminC('/api/admin/members?status=banned')).data.members.some((m) => m.id === ownerId));
+  assert.equal((await adminC(`/api/admin/members/${adminId}/ban`, { method: 'PUT', json: { reason: 'Nope' } })).status, 404, 'admins cannot be banned');
+
+  // Unban: they log in again and their listings are back.
+  assert.equal((await adminC(`/api/admin/members/${ownerId}/unban`, { method: 'PUT' })).status, 200);
+  await logIn(owner, OWNER);
+  assert.equal((await guest(`/api/pets/${pet.id}`)).status, 200);
+});
+
 // ------------------------------------------------------------------ profile and security
 test('profile: names and mobile numbers are checked and formatted', async () => {
   let res = await adopter('/api/auth/profile', { method: 'PUT', json: { name: `  QA   Renamed ${NAME_TAG} `, phone: '+63 917-333-4444', address: 'Bulacan' } });
@@ -645,6 +730,16 @@ test('profile: names and mobile numbers are checked and formatted', async () => 
   assert.equal((await adopter('/api/auth/profile', { method: 'PUT', json: { name: 'R2-D2' } })).status, 400);
   assert.equal((await adopter('/api/auth/profile', { method: 'PUT', json: { phone: 'call me' } })).status, 400);
   assert.equal((await adopter('/api/auth/me')).data.user.name, `QA Renamed ${NAME_TAG}`, 'rejected changes were not saved');
+});
+
+test('walkthrough: shown to new members until they finish or skip it', async () => {
+  assert.equal((await adopter('/api/auth/me')).data.user.tourDoneAt, null, 'a new member has not seen it');
+  assert.equal((await guest('/api/auth/tour', { method: 'PUT' })).status, 401);
+  assert.equal((await adopter('/api/auth/tour', { method: 'PUT' })).status, 200);
+  const done = (await adopter('/api/auth/me')).data.user.tourDoneAt;
+  assert.ok(done, 'saved on the account, so other devices skip it too');
+  assert.equal((await adopter('/api/auth/tour', { method: 'PUT' })).status, 200);
+  assert.equal((await adopter('/api/auth/me')).data.user.tourDoneAt, done, 'replaying it changes nothing');
 });
 
 test('profile picture: upload, shown to others, replace and remove', async () => {

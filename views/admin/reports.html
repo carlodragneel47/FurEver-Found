@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>Reports | FurEver Found Admin</title>
+  <link rel="stylesheet" href="/css/pages/portal.css">
+  <link rel="stylesheet" href="/css/pages/admin.css">
+  <script type="module" src="/js/pages/admin/reports.js"></script>
+</head>
+<body class="portal" data-portal="admin">
+  <!-- @include portal-top.html -->
+    <main class="content" id="content">
+      <div class="toolbar">
+        <div class="segmented" role="radiogroup" aria-label="What was reported" id="kind">
+          <label><input type="radio" name="kind" value="members" checked><span><svg class="icon"><use href="/img/icons.svg#i-users"></use></svg>Members<b class="seg-count" id="count-members"></b></span></label>
+          <label><input type="radio" name="kind" value="listings"><span><svg class="icon"><use href="/img/icons.svg#i-paw-print"></use></svg>Listings<b class="seg-count" id="count-listings"></b></span></label>
+        </div>
+        <div class="segmented" role="radiogroup" aria-label="Review status" id="status">
+          <label><input type="radio" name="status" value="open" checked><span>Waiting for review</span></label>
+          <label><input type="radio" name="status" value="resolved"><span>Reviewed</span></label>
+        </div>
+      </div>
+      <div class="stack" id="list"><div class="spinner" role="status" aria-label="Loading"></div></div>
+    </main>
+  <!-- @include portal-bottom.html -->
+</body>
+</html>

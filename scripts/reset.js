@@ -12,12 +12,12 @@ const empty = process.argv.includes('--empty');
 
 (async () => {
   await deleteAllAccounts(); // also deletes profiles, pets, applications and reports (cascade)
-  for (const table of ['logs', 'emailCodes', 'reports', 'applications', 'pets', 'users']) await store.clear(table);
+  for (const table of ['logs', 'emailCodes', 'userReports', 'reports', 'applications', 'pets', 'users']) await store.clear(table);
   await removeAllPhotos();
   if (empty) {
     console.log('Database cleared. There are no accounts or pets; sign up to create a new account.');
     return;
   }
   await seed();
-  console.log(`Database reset with sample data. Log in as juan@furever.local or liza@furever.local (password: ${SAMPLE_PASSWORD}).`);
+  console.log(`Database reset with sample data. Log in as juan@furever.local or liza@furever.local, or as the admin admin@furever.local (password: ${SAMPLE_PASSWORD}).`);
 })().catch((err) => { console.error('Reset failed:', err.message); process.exit(1); });

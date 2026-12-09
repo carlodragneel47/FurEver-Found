@@ -142,6 +142,18 @@ Every sample account uses the password `furever123`. Their emails are already co
 | `juan@furever.local` | Both sides: Juan applied for Bantay, and Maria applied for Juan's cat Tisoy |
 | `liza@furever.local` | A community rescuer with eight listings, a request waiting and one completed adoption |
 | `maria.santos@example.com`, `paolo.reyes@example.com`, `andrea.villanueva@example.com`, `miguel.garcia@example.com` | Other members with listings and applications |
+| `admin@furever.local` | The **admin**: logs in to the admin dashboard (`/admin/`) instead of the member dashboard |
+
+### Admin accounts
+
+Admin accounts cannot be made by signing up. Create one (or turn an existing account into an
+admin and set its password) with:
+
+```
+npm run create-admin -- admin@example.com "a-strong-password" "Your Name"
+```
+
+Then log in on the normal Log in page: an admin account always opens the admin dashboard.
 
 **The Vercel site is public**, so change these passwords (or run `npm run reset-data` and delete
 the sample accounts in Supabase) before sharing it. Members can change their password and delete
@@ -155,6 +167,7 @@ under **Authentication → Users**.
 | `npm start` | Start the local server |
 | `npm run dev` | Start and restart automatically when files change |
 | `npm run seed` | Load the sample data into an empty database |
+| `npm run create-admin -- <email> <password> ["Name"]` | Create an admin account, or make an existing account an admin |
 | `npm test` | End-to-end test of every feature against your Supabase project. It uses temporary accounts and pets, then deletes them, so the sample data is untouched |
 | `npm run reset-data` | Delete **everything** (all accounts, pets, applications, reports, email codes, logs and uploaded photos) and reload the sample data |
 | `npm run clear-data` | Delete **everything** like `reset-data`, but leave the database empty (no sample accounts or pets) |
@@ -165,6 +178,7 @@ under **Authentication → Users**.
 |---|---|---|
 | Guest | Public website: Home, Adopt a Pet, Find a Match, How It Works, Rehome a Pet, Log in, Sign up (then Confirm email), Reset password | Website pages only. `/account/` sends them to Log in |
 | Member | **Dashboard** (`/account/`): Dashboard; *Adopt*: Browse Pets, Find a Match, My Applications; *Rehome*: My Listings, Adoption Requests; How Matching Works; Profile and Security | The dashboard only |
+| Admin | **Admin dashboard** (`/admin/`): Dashboard (pets posted and adopted, with averages, per day, week, month or year, for any date range), Reports (reported members and listings), Members (search, ban and unban) | The admin dashboard only. Members who open `/admin/` are sent to their own dashboard |
 
 After logging in, or confirming their email after signing up, members go straight to the dashboard and stay there. Opening a
 website address while logged in redirects on the server, before any page is sent: `/pets` goes
@@ -183,11 +197,13 @@ match questionnaire) through small HTML pieces in `views/partials`, inserted wit
 | Edit, mark adopted, remove a listing | Only the member who posted it |
 | Apply for a pet | Any member, except for their own pets; one pending application per pet |
 | Approve or decline a request | Only the member who posted the pet. Approving marks the pet adopted, declines the other waiting requests, and shares both members' contact details |
-| Report a listing | Any member except the owner, once per listing. **3 reports from different members hide the listing** (only its owner still sees it) |
+| Report a listing | Any member except the owner, once per listing. **3 reports from different members hide the listing** (only its owner still sees it) until an admin reviews it |
+| Report a member | Any member, from the ⋮ menu of a conversation or the "Posted by" card of a pet's profile: rude or abusive messages, scams, spam, posts unrelated to pet adoption, fake accounts. One open report per member they report |
+| Review reports | Admins only. For a member: ban them or dismiss the reports (and read the reported conversation). For a listing: show it again, hide it, remove it, or ban its owner |
+| Ban and unban | Admins only, with a reason. A banned member is logged out, cannot log in (they see the reason), their listings are hidden from everyone, and their waiting adoption requests are closed. Unbanning lets them back in and shows their listings again |
 | See contact details | The owner sees the applicant's mobile number and address from the application; emails are shared only after approval. Visitors see the owner as first name and initial. |
 
-Hidden listings stay in the database. To review one, open the `reports` table in the Supabase
-Table Editor; to restore the listing, clear its `hidden_at` value in the `pets` table.
+Hidden listings stay in the database. Admins review them on the admin **Reports** page.
 
 ## How it uses Supabase
 
@@ -249,6 +265,14 @@ adoption cannot be deleted this way.
 See [src/services/messages.js](src/services/messages.js) and
 [public/js/pages/account/messages.js](public/js/pages/account/messages.js).
 
+**Walkthrough**: a new member's first visit to the dashboard opens a short guided tour. It lights
+up each part of the top bar in turn (Browse Pets, Find a Match, My Applications, My Listings,
+Requests, Messages, the bell and the account menu) with a sentence on what it is for, and ends
+with buttons to Find a Match or Browse Pets. Finishing or skipping it is saved on the account
+(`profiles.tour_done_at`), so it does not come back on another device; **Take the tour** in the
+account menu replays it. On phones the menu items are inside the menu button, so the tour points
+there. See [public/js/core/tour.js](public/js/core/tour.js).
+
 **System log records** (Chapter 3, Research Instrument): log ins, registrations, profile views,
 searches and filters, matching runs, listings, applications, decisions and reports are recorded
 in the `logs` table. View or export them in the Supabase dashboard (**Table Editor → logs →
@@ -271,7 +295,9 @@ Export to CSV**).
 │   │   ├── public.routes.js          /api/stats, /api/rules
 │   │   ├── pets.routes.js            /api/pets: browse, post and manage listings, report
 │   │   ├── match.routes.js           /api/match: rule-based matching
-│   │   └── applications.routes.js    /api/applications: apply, track, withdraw; review requests
+│   │   ├── applications.routes.js    /api/applications: apply, track, withdraw; review requests
+│   │   ├── reports.routes.js         /api/reports: members report other members
+│   │   └── admin.routes.js           /api/admin: dashboard figures, reports, ban and unban (admins only)
 │   ├── middleware/
 │   │   ├── auth.js           Loads the logged-in member; login guards for the API and dashboard
 │   │   ├── upload.js         Pet photo upload (type and size checks)
@@ -279,6 +305,7 @@ Export to CSV**).
 │   ├── services/             Business logic
 │   │   ├── rules-engine.js   Rule-based matching and health checklist (IF THEN rules)
 │   │   ├── listings.js       What other members may see of a listing and its owner
+│   │   ├── moderation.js     Admin decisions: banning (and what it closes), hiding and removing listings
 │   │   ├── accounts.js       Accounts (Supabase Auth + profiles), email confirmation, password reset, deletion
 │   │   ├── email-codes.js    6-digit email codes: create, check, expiry, tries, resend limit
 │   │   ├── verification.js   Emails a confirmation or reset code
@@ -301,17 +328,18 @@ Export to CSV**).
 ├── views/                    HTML pages, sent by the server after the access check
 │   ├── site/                 Public website: home, pets, pet, match, rules, rehome, login, register, verify-email, reset-password, 404
 │   ├── account/              Member dashboard: dashboard, pets, pet, match, applications, listings, requests, rules, profile
+│   ├── admin/                Admin dashboard: dashboard (figures and charts), reports, members
 │   └── partials/             Shared pieces: page head, dashboard frame, pet filters, match questionnaire, rules
 ├── public/                   Static assets served by Vercel's CDN
 │   ├── css/                  base.css (design tokens), components.css, layout.css, pages/*.css
 │   ├── js/core/              Shared modules: api, dom, format, icons, ui, components, layout, links, validate
-│   ├── js/pages/             One script per page (pages/account/* for the dashboard)
+│   ├── js/pages/             One script per page (pages/account/* for the dashboard, pages/admin/* for the admin dashboard)
 │   └── img/                  icons.svg (Lucide icon sprite), pets/ and site/ photos
 │
 ├── database/
 │   ├── schema.sql            PostgreSQL schema (run once in the Supabase SQL Editor)
 │   └── upgrade-from-v1.sql   Clears the old shelter/admin tables before running schema.sql
-├── scripts/                  seed.js (npm run seed), reset.js (npm run reset-data / clear-data)
+├── scripts/                  seed.js (npm run seed), reset.js (npm run reset-data / clear-data), create-admin.js
 └── tests/api.test.js         End-to-end feature test (npm test)
 ```
 

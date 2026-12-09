@@ -19,7 +19,7 @@ const codes = require('../services/email-codes');
 const mailer = require('../services/mailer');
 const { sendCode } = require('../services/verification');
 const { logActivity } = require('../services/activity-log');
-const { requireAuth, toSessionUser } = require('../middleware/auth');
+const { requireAuth, toSessionUser, SUSPENDED, suspendedMessage } = require('../middleware/auth');
 const { uploadAvatar } = require('../middleware/upload');
 const { withUploadedPhoto, removePhoto } = require('../services/photos');
 
@@ -79,6 +79,7 @@ router.post('/verify-email', asyncHandler(async (req, res) => {
   const profile = await accounts.findByEmail(email);
   if (!profile) throw codes.codeError(codes.EXPIRED, 'expired');
   await codes.consume(email, 'verify', req.body.code);
+  if (profile.bannedAt) throw new HttpError(403, SUSPENDED, { banned: true });
   await accounts.confirmEmail(profile.id);
   await session.startSessionForEmail(res, email);
   req.user = toSessionUser(profile);
@@ -111,6 +112,11 @@ router.post('/login', asyncHandler(async (req, res) => {
     await logActivity(req, 'login_unverified', email);
     throw new HttpError(403, 'Please confirm your email address first. We sent a 6-digit code to your inbox.', { needsVerification: true, email, emailSent });
   }
+  if (result.banned) {
+    await logActivity(req, 'login_banned', email);
+    const reason = result.banned.banReason;
+    throw new HttpError(403, suspendedMessage(reason), { banned: true });
+  }
   if (!result.user) {
     await logActivity(req, 'login_failed', email || str(req.body.email, 160));
     throw new HttpError(401, 'Incorrect email or password');
@@ -126,7 +132,9 @@ router.post('/logout', asyncHandler(async (req, res) => {
   res.json({ ok: true });
 }));
 
-router.get('/me', (req, res) => res.json({ user: req.profile }));
+// banned: an admin banned the account while it was logged in (the session has
+// just ended); the page shows why on the log in page.
+router.get('/me', (req, res) => res.json(req.banned ? { user: null, banned: true, error: suspendedMessage(req.banReason) } : { user: req.profile }));
 
 // ------------------------------------------------------------------ profile
 router.put('/profile', requireAuth, asyncHandler(async (req, res) => {
@@ -138,6 +146,13 @@ router.put('/profile', requireAuth, asyncHandler(async (req, res) => {
   const user = await store.update('users', req.user.id, patch);
   if (!user) throw new HttpError(401, 'Your account no longer exists. Please log in again.');
   res.json({ user });
+}));
+
+// The dashboard walkthrough was finished or skipped: it is not shown again
+// on its own (the account menu can still replay it).
+router.put('/tour', requireAuth, asyncHandler(async (req, res) => {
+  if (!req.profile.tourDoneAt) await store.update('users', req.user.id, { tourDoneAt: new Date().toISOString() });
+  res.json({ ok: true });
 }));
 
 // Profile picture. The browser crops and shrinks it to a small square before
@@ -189,6 +204,7 @@ router.post('/reset-password', asyncHandler(async (req, res) => {
   const profile = await accounts.findByEmail(email);
   if (!profile) throw codes.codeError(codes.EXPIRED, 'expired');
   await codes.consume(email, 'reset', req.body.code);
+  if (profile.bannedAt) throw new HttpError(403, SUSPENDED, { banned: true });
   await accounts.resetPassword(profile.id, password);
   await codes.clear(email);
   const { user } = await accounts.logIn(res, email, password);

@@ -15,6 +15,7 @@ import { LABELS, fmtDate, firstName } from '../../core/format.js';
 import { toast, emptyState, errorBox, alertBox, confirmDialog, modal, busy } from '../../core/ui.js';
 import { onLiveChange, onMessageChange } from '../../core/live.js';
 import { refreshNotifications } from '../../core/notifications.js';
+import { openMemberReport } from '../../core/report-member.js';
 
 const POLL_MS = 2000;
 const shell = $('#chat-shell');
@@ -140,7 +141,7 @@ async function poll() {
       afterRead();
     }
     const after = data.conversation;
-    if (['open', 'status', 'ignored', 'blocked', 'blockedByThem'].some((k) => before[k] !== after[k])) renderPane();
+    if (['open', 'status', 'ignored', 'blocked', 'blockedByThem', 'suspended', 'reported'].some((k) => before[k] !== after[k])) renderPane();
     else if (fresh.length || before.theirReadId !== after.theirReadId || before.theirDeliveredId !== after.theirDeliveredId) renderMessages();
   } catch (err) {
     if (err.status === 404) { thread = null; openCurrent(); return; } // deleted elsewhere
@@ -206,6 +207,7 @@ function renderHead() {
           ${menuLinks}
           <button type="button" role="menuitem" data-act="ignore">${icon('bell-off')}${c.ignored ? `Stop ignoring ${name}` : `Ignore ${name}`}<small>${c.ignored ? 'Get notified about their messages again' : 'Their messages arrive without notifications'}</small></button>
           <button type="button" role="menuitem" data-act="block">${icon('ban')}${c.blocked ? `Unblock ${name}` : `Block ${name}`}<small>${c.blocked ? 'Let them message you again' : 'They cannot message you or request your pets'}</small></button>
+          <button type="button" role="menuitem" data-act="report"${c.reported ? ' disabled' : ''}>${icon('flag')}${c.reported ? `You reported ${name}` : `Report ${name}`}<small>${c.reported ? 'The FurEver Found team is reviewing it' : 'Tell the FurEver Found team about bad behaviour'}</small></button>
           <button type="button" role="menuitem" class="danger" data-act="delete">${icon('trash-2')}Delete conversation<small>${c.status === 'pending' ? (c.role === 'owner' ? 'Also declines this request' : 'Also withdraws your request') : 'Removes it from your messages'}</small></button>
         </div>
       </div>
@@ -216,7 +218,7 @@ function renderHead() {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     setMenu(false);
-    ({ ignore: toggleIgnore, block: toggleBlock, delete: deleteConversation })[b.dataset.act]();
+    ({ ignore: toggleIgnore, block: toggleBlock, report: reportMember, delete: deleteConversation })[b.dataset.act]();
   });
 }
 
@@ -256,6 +258,12 @@ async function toggleBlock() {
     confirmLabel: 'Block', tone: 'danger', ic: 'ban',
   });
   if (ok) setRelation('block', `${name} is blocked`);
+}
+
+// Reports the other person to the admins (they review the conversation).
+async function reportMember() {
+  const c = thread.conversation;
+  if (await openMemberReport(c.with.name, { applicationId: c.id })) await poll();
 }
 
 async function deleteConversation() {
@@ -326,6 +334,10 @@ function renderComposer() {
   const box = $('#chat-compose');
   if (!c.open) {
     box.innerHTML = `<p class="chat-closed">${icon('lock')}This request was ${c.status === 'withdrawn' ? 'withdrawn' : 'declined'}, so the conversation is closed. You can still read it.</p>`;
+    return;
+  }
+  if (c.suspended) {
+    box.innerHTML = `<p class="chat-closed">${icon('lock')}This member's account has been suspended, so the conversation is closed. You can still read it.</p>`;
     return;
   }
   if (c.blocked) {

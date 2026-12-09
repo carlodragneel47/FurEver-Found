@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- @include head.html -->
+  <title>Admin Dashboard | FurEver Found</title>
+  <link rel="stylesheet" href="/css/pages/portal.css">
+  <link rel="stylesheet" href="/css/pages/admin.css">
+  <script type="module" src="/js/pages/admin/overview.js"></script>
+</head>
+<body class="portal" data-portal="admin">
+  <!-- @include portal-top.html -->
+    <main class="content stack" id="content">
+      <section class="welcome">
+        <div><h2 id="greeting">Admin dashboard</h2><p>Pets posted and adopted on FurEver Found, and the reports from members waiting for your review.</p></div>
+        <div class="welcome-actions"><a class="btn btn-soft" href="/admin/reports"><svg class="icon"><use href="/img/icons.svg#i-flag"></use></svg>Review reports</a><a class="btn btn-outline-light" href="/admin/members"><svg class="icon"><use href="/img/icons.svg#i-users"></use></svg>Members</a></div>
+      </section>
+
+      <section class="stats" id="now" aria-label="Site totals"></section>
+
+      <section class="card card-pad admin-filters" aria-label="Date range and grouping">
+        <div class="admin-filter">
+          <span class="label" id="range-label">Date range</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="range-label" id="range">
+            <label><input type="radio" name="range" value="7"><span>Last 7 days</span></label>
+            <label><input type="radio" name="range" value="30"><span>Last 30 days</span></label>
+            <label><input type="radio" name="range" value="90"><span>Last 90 days</span></label>
+            <label><input type="radio" name="range" value="year"><span>This year</span></label>
+            <label><input type="radio" name="range" value="all" checked><span>All time</span></label>
+            <label><input type="radio" name="range" value="custom"><span>Custom</span></label>
+          </div>
+          <div class="admin-custom" id="custom" hidden>
+            <div class="field"><label for="from">From</label><input class="input" type="date" id="from"></div>
+            <div class="field"><label for="to">To</label><input class="input" type="date" id="to"></div>
+          </div>
+        </div>
+        <div class="admin-filter">
+          <span class="label" id="group-label">Show per</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="group-label" id="group">
+            <label><input type="radio" name="group" value="day" checked><span>Day</span></label>
+            <label><input type="radio" name="group" value="week"><span>Week</span></label>
+            <label><input type="radio" name="group" value="month"><span>Month</span></label>
+            <label><input type="radio" name="group" value="year"><span>Year</span></label>
+          </div>
+        </div>
+      </section>
+
+      <div class="stack" id="ranged">
+        <p class="small muted admin-range" id="range-text" aria-live="polite"></p>
+        <section class="stats" id="kpis" aria-label="Figures for the selected period"></section>
+        <div class="grid grid-2">
+          <section class="card card-pad">
+            <div class="card-head"><div class="card-title"><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-plus"></use></svg></span><div><h3>Pets posted</h3><p class="card-sub" id="posted-sub"></p></div></div><button type="button" class="btn btn-soft btn-sm" data-table="posted-chart" aria-pressed="false">Table</button></div>
+            <div class="chart" id="posted-chart"></div>
+          </section>
+          <section class="card card-pad">
+            <div class="card-head"><div class="card-title"><span class="ico ico-success"><svg class="icon"><use href="/img/icons.svg#i-heart-handshake"></use></svg></span><div><h3>Pets adopted</h3><p class="card-sub" id="adopted-sub"></p></div></div><button type="button" class="btn btn-soft btn-sm" data-table="adopted-chart" aria-pressed="false">Table</button></div>
+            <div class="chart" id="adopted-chart"></div>
+          </section>
+        </div>
+        <section class="card card-pad">
+          <div class="card-head"><div class="card-title"><span class="ico"><svg class="icon"><use href="/img/icons.svg#i-paw-print"></use></svg></span><div><h3>Posted pets</h3><p class="card-sub">Every pet posted in the selected period, newest first</p></div></div></div>
+          <div id="posted-list"></div>
+        </section>
+        <section class="card card-pad">
+          <div class="card-head"><div class="card-title"><span class="ico ico-success"><svg class="icon"><use href="/img/icons.svg#i-heart-handshake"></use></svg></span><div><h3>Adopted pets</h3><p class="card-sub">Pets that found a home in the selected period</p></div></div></div>
+          <div id="adopted-list"></div>
+        </section>
+      </div>
+    </main>
+  <!-- @include portal-bottom.html -->
+</body>
+</html>

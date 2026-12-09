@@ -82,6 +82,7 @@
 .chat-menu-list button .icon, .chat-menu-list a .icon { width: 17px; height: 17px; color: var(--muted); }
 .chat-menu-list button small { grid-column: 2; font-size: .74rem; font-weight: 500; color: var(--muted); }
 .chat-menu-list .danger, .chat-menu-list .danger .icon { color: var(--danger); }
+.chat-menu-list button:disabled { cursor: default; color: var(--muted); background: none; }
 .chat-menu-list a { text-decoration: none; }
 .chat-menu-list .menu-sm { display: none; }
 .chat-menu-sep { height: 1px; margin: 6px 8px; background: var(--line); }

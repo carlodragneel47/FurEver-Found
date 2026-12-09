@@ -14,6 +14,8 @@ api.use('/match', require('./match.routes'));
 api.use('/applications', require('./applications.routes'));
 api.use('/notifications', require('./notifications.routes'));
 api.use('/messages', require('./messages.routes'));
+api.use('/reports', require('./reports.routes'));
+api.use('/admin', require('./admin.routes'));
 
 api.use(apiNotFound);
 api.use(apiErrorHandler);

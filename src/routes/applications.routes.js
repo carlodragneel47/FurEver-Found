@@ -19,7 +19,7 @@ const now = () => new Date().toISOString();
 // ---------------------------------------------------------------- sent
 router.post('/', asyncHandler(async (req, res) => {
   const pet = await store.get('pets', req.body.petId);
-  if (!pet || !listings.visibleTo(pet, req.user.id)) throw new HttpError(404, 'Pet not found');
+  if (!(await listings.canSee(pet, req.user.id))) throw new HttpError(404, 'Pet not found');
   if (pet.ownerId === req.user.id) throw new HttpError(400, 'You cannot apply to adopt your own pet');
   if (pet.status !== 'available') throw new HttpError(400, `${pet.name} is not available for adoption right now`);
   if (await messages.isBlockedBy(pet.ownerId, req.user.id)) throw new HttpError(403, `You cannot send an adoption request for ${pet.name}.`);
@@ -122,7 +122,7 @@ router.put('/:id/decision', asyncHandler(async (req, res) => {
   const toNotify = [];
   if (status === 'approved') {
     // Approving marks the pet adopted and closes the competing applications.
-    await store.update('pets', pet.id, { status: 'adopted', updatedAt: now() });
+    await store.update('pets', pet.id, { status: 'adopted', adoptedAt: now(), updatedAt: now() });
     const others = (await store.list('applications', { petId: pet.id, status: 'pending' })).filter((o) => o.id !== a.id);
     for (const o of others) {
       await store.update('applications', o.id, { status: 'rejected', ownerNote: `${pet.name} has been adopted by another applicant.`, updatedAt: now() });
@@ -141,7 +141,7 @@ router.put('/:id/decision', asyncHandler(async (req, res) => {
   } else if (a.status === 'approved' && pet.status === 'adopted') {
     // Undoing an approval puts the pet back on the adoption list; otherwise it
     // would stay "adopted" with no approved adopter.
-    await store.update('pets', pet.id, { status: 'available', updatedAt: now() });
+    await store.update('pets', pet.id, { status: 'available', adoptedAt: null, updatedAt: now() });
   }
   const done = { approved: 'approved this adoption request', rejected: 'declined this adoption request', pending: 'moved this request back to waiting' }[status];
   await messages.systemMessage(a.id, req.user.id, `${ownerName} ${done}.${note ? ` Note: "${note}"` : ''}`);

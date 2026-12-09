@@ -50,7 +50,8 @@ function isExpired(token) {
 }
 
 // Returns { authUser, accessToken } for the request's session, refreshing an
-// expired access token when possible, or null when there is no valid session.
+// expired access token when possible, { banned, userId } when an admin banned
+// the account (the cookies are cleared), or null when there is no valid session.
 async function readSession(req, res) {
   const cookies = parseCookies(req.headers.cookie);
   const access = cookies[ACCESS_COOKIE];
@@ -60,6 +61,9 @@ async function readSession(req, res) {
   if (access && !isExpired(access)) {
     const { data, error } = await admin().auth.getUser(access);
     if (!error) return { authUser: data.user, accessToken: access };
+    // Supabase checked the token, then found the account banned: the token
+    // names the member, so the page can show them the reason.
+    if (isBanError(error)) { clearCookies(res); return { banned: true, userId: tokenSubject(access) }; }
   }
   if (refresh) {
     const { data, error } = await freshClient().auth.refreshSession({ refresh_token: refresh });
@@ -67,18 +71,28 @@ async function readSession(req, res) {
       setCookies(res, data.session);
       return { authUser: data.user, accessToken: data.session.access_token };
     }
+    if (isBanError(error)) { clearCookies(res); return { banned: true, userId: null }; }
   }
   clearCookies(res);
   return null;
 }
 
+// An admin banned the account (Supabase Auth answers "user_banned").
+const isBanError = (error) => Boolean(error) && (error.code === 'user_banned' || /banned/i.test(error.message || ''));
+
+function tokenSubject(token) {
+  try { return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub || null; } catch { return null; }
+}
+
 // Checks the email and password with Supabase Auth. On success it sets the
 // session cookies and returns { authUser }. Otherwise it returns { reason }:
 // 'unconfirmed' when the password is right but the email is not confirmed yet
-// (Supabase only says so after checking the password), else 'invalid'.
+// (Supabase only says so after checking the password), 'banned' when an admin
+// banned the account, else 'invalid'.
 async function startSession(res, email, password) {
   const { data, error } = await freshClient().auth.signInWithPassword({ email, password });
   if (error?.code === 'email_not_confirmed') return { reason: 'unconfirmed' };
+  if (error && (error.code === 'user_banned' || /banned/i.test(error.message))) return { reason: 'banned' };
   if (error || !data.session) return { reason: 'invalid' };
   setCookies(res, data.session);
   return { authUser: data.user };

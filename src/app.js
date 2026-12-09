@@ -26,7 +26,7 @@ function createApp({ serveStatic = false } = {}) {
 
   // Old addresses from earlier versions (vercel.json has the same redirects).
   app.get(['/dashboard', '/dashboard.html'], (req, res) => res.redirect(301, '/account/'));
-  app.get('/admin.html', (req, res) => res.redirect(301, '/account/'));
+  app.get('/admin.html', (req, res) => res.redirect(301, '/admin/'));
 
   app.use('/api/live', require('./routes/live.routes')); // before loadUser: no session needed
   app.use(loadUser);

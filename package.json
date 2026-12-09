@@ -10,6 +10,7 @@
     "seed": "node --env-file-if-exists=.env scripts/seed.js",
     "reset-data": "node --env-file-if-exists=.env scripts/reset.js",
     "clear-data": "node --env-file-if-exists=.env scripts/reset.js --empty",
+    "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1 tests/*.test.js"
   },
   "engines": {

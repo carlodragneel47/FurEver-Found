@@ -5,20 +5,21 @@ const { admin } = require('../lib/supabase');
 
 // The app calls the accounts table "users"; in Supabase it is public.profiles
 // (linked to Supabase Auth's auth.users).
-const TABLES = { users: 'profiles', pets: 'pets', applications: 'applications', reports: 'reports', emailCodes: 'email_codes', notifications: 'notifications', messages: 'messages', userBlocks: 'user_blocks', logs: 'logs' };
+const TABLES = { users: 'profiles', pets: 'pets', applications: 'applications', reports: 'reports', userReports: 'user_reports', emailCodes: 'email_codes', notifications: 'notifications', messages: 'messages', userBlocks: 'user_blocks', logs: 'logs' };
 
 // Whitelisted columns per table. Only these are ever written, so extra fields
 // (for example computed "healthChecklist") never reach the database.
 const COLUMNS = {
-  users: ['id', 'name', 'email', 'phone', 'address', 'preferences', 'emailNotifications', 'avatar', 'messagesCheckedAt', 'createdAt'],
+  users: ['id', 'name', 'email', 'phone', 'address', 'preferences', 'emailNotifications', 'avatar', 'messagesCheckedAt', 'role', 'bannedAt', 'banReason', 'tourDoneAt', 'createdAt'],
   pets: ['ownerId', 'name', 'species', 'breed', 'sex', 'ageMonths', 'size', 'color', 'energy', 'temperament',
     'goodWithKids', 'goodWithDogs', 'goodWithCats', 'needsYard', 'aloneTolerance', 'training',
     'specialNeeds', 'specialNeedsNotes', 'healthStatus', 'vaccinated', 'dewormed', 'neutered',
-    'status', 'location', 'description', 'photo', 'views', 'hiddenAt', 'createdAt', 'updatedAt'],
+    'status', 'location', 'description', 'photo', 'views', 'hiddenAt', 'adoptedAt', 'createdAt', 'updatedAt'],
   applications: ['userId', 'petId', 'phone', 'address', 'reason', 'homeVisitOk', 'matchScore',
     'status', 'ownerNote', 'createdAt', 'updatedAt', 'applicantReadId', 'ownerReadId', 'applicantReadAt', 'ownerReadAt',
     'applicantDeletedAt', 'ownerDeletedAt'],
-  reports: ['petId', 'reporterId', 'reason', 'details', 'createdAt'],
+  reports: ['petId', 'reporterId', 'reason', 'details', 'resolvedAt', 'resolution', 'createdAt'],
+  userReports: ['targetId', 'reporterId', 'applicationId', 'petId', 'reason', 'details', 'resolvedAt', 'resolution', 'createdAt'],
   emailCodes: ['email', 'purpose', 'codeHash', 'attempts', 'expiresAt', 'createdAt'],
   notifications: ['userId', 'type', 'title', 'body', 'link', 'readAt', 'createdAt'],
   messages: ['applicationId', 'senderId', 'kind', 'body', 'createdAt'],
@@ -26,7 +27,8 @@ const COLUMNS = {
   logs: ['userId', 'action', 'details', 'createdAt'],
 };
 const TIMESTAMP_COLS = new Set(['created_at', 'updated_at', 'hidden_at', 'expires_at', 'read_at',
-  'applicant_read_at', 'owner_read_at', 'last_at', 'applicant_deleted_at', 'owner_deleted_at', 'messages_checked_at']);
+  'applicant_read_at', 'owner_read_at', 'last_at', 'applicant_deleted_at', 'owner_deleted_at', 'messages_checked_at',
+  'banned_at', 'adopted_at', 'resolved_at', 'tour_done_at']);
 const PAGE = 1000; // Supabase returns at most 1000 rows per request
 
 const toSnake = (s) => s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -66,14 +68,21 @@ function check(table, { data, error }) {
 const db = (table) => admin().from(TABLES[table]);
 
 // where: { column: value } filters; a value of null matches empty columns and
-// an array matches any of its values (an empty array matches nothing).
+// an array matches any of its values (an empty array matches nothing). An
+// object compares instead: { notNull: true } matches filled-in columns, and
+// { gte, lt } a range (both optional), e.g. createdAt: { gte: from, lt: to }.
 const matchesNothing = (where) => Object.values(where).some((v) => Array.isArray(v) && !v.length);
 function filter(q, table, where) {
   for (const [k, v] of Object.entries(where)) {
     if (k !== 'id' && !COLUMNS[table].includes(k)) throw new Error(`Unknown column ${table}.${k}`);
-    if (v === null) q = q.is(toSnake(k), null);
-    else if (Array.isArray(v)) q = q.in(toSnake(k), v);
-    else q = q.eq(toSnake(k), v);
+    const col = toSnake(k);
+    if (v === null) q = q.is(col, null);
+    else if (Array.isArray(v)) q = q.in(col, v);
+    else if (typeof v === 'object') {
+      if (v.notNull) q = q.not(col, 'is', null);
+      if (v.gte !== undefined) q = q.gte(col, v.gte);
+      if (v.lt !== undefined) q = q.lt(col, v.lt);
+    } else q = q.eq(col, v);
   }
   return q;
 }

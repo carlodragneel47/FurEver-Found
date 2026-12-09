@@ -12,7 +12,8 @@ const ENUMS = {
   training: ['none', 'basic', 'trained'],
   healthStatus: ['healthy', 'recovering', 'under_treatment'],
   status: ['available', 'adopted'],
-  reportReason: ['selling', 'fake', 'mistreatment', 'inappropriate', 'other'],
+  reportReason: ['selling', 'fake', 'mistreatment', 'inappropriate', 'unrelated', 'other'],
+  memberReportReason: ['harassment', 'scam', 'spam', 'unrelated', 'fake', 'other'],
   temperament: ['friendly', 'calm', 'playful', 'shy', 'gentle', 'independent', 'protective', 'affectionate', 'curious'],
 };
 

@@ -9,6 +9,7 @@ import { LABELS, ageLabel, cap, fmtDate, timeAgo } from '../core/format.js';
 import { petMedia, scoreRing, reasonsList, checkItem, avatar, healthBadge } from '../core/components.js';
 import { toast, busy, errorBox, emptyState, alertBox, modal, confirmDialog } from '../core/ui.js';
 import { onLiveChange } from '../core/live.js';
+import { openMemberReport } from '../core/report-member.js';
 
 const page = $('#page');
 const me = await initPage('pets', { title: 'Pet Profile' });
@@ -41,7 +42,7 @@ function render(data) {
       <div class="profile-media stack">
         <div class="profile-photo">${petMedia(pet, { badge: true, eager: true })}</div>
         ${pet.isMine ? '' : matchBlock(pet, match)}
-        ${ownerBlock(owner, pet)}
+        ${ownerBlock(owner, pet, me && !pet.isMine ? data.reportedOwner : null)}
       </div>
       <div class="stack">
         <div class="profile-title">
@@ -80,14 +81,23 @@ function render(data) {
 
   $('#apply-btn')?.addEventListener('click', () => openApply(pet));
   $('#report-btn')?.addEventListener('click', () => openReport(pet));
+  $('#report-owner-btn')?.addEventListener('click', async () => {
+    if (await openMemberReport(owner.name, { petId: pet.id })) await load(true);
+  });
   $('#edit-btn')?.addEventListener('click', () => import('./account/pet-form.js').then(({ openPetForm }) => openPetForm(pet, load, me)));
   $('#adopted-btn')?.addEventListener('click', () => markAdopted(pet));
   $('#relist-btn')?.addEventListener('click', () => relist(pet));
   $('#remove-btn')?.addEventListener('click', () => removeListing(pet));
 }
 
-function ownerBlock(owner, pet) {
+// reported: for a logged-in member viewing someone else's pet, whether they
+// already reported the owner (true / false); null hides the report link.
+function ownerBlock(owner, pet, reported = null) {
   if (!owner) return '';
+  const report = reported === null ? ''
+    : reported
+      ? `<p class="small muted" style="margin:14px 0 0">${icon('flag')} You reported this member. The FurEver Found team is reviewing it.</p>`
+      : `<p class="small" style="margin:14px 0 0"><button type="button" class="link-btn muted" id="report-owner-btn">${icon('flag')}Report this member</button></p>`;
   return `<div class="card card-pad owner-card">
     <span class="label">${pet.isMine ? 'Your listing' : 'Posted by'}</span>
     <div class="row" style="margin-top:12px;flex-wrap:nowrap">${avatar(owner.name, '', owner.avatar)}<div><b>${esc(owner.name)}</b><div class="small muted">Member since ${esc(fmtDate(owner.memberSince))}</div></div></div>
@@ -95,6 +105,7 @@ function ownerBlock(owner, pet) {
       <li><span class="muted">${icon('house')} Pets listed</span><b>${owner.listings}</b></li>
       <li><span class="muted">${icon('heart-handshake')} Found homes</span><b>${owner.rehomed}</b></li>
     </ul>
+    ${report}
   </div>`;
 }
 

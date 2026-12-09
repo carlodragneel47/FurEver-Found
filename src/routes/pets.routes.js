@@ -19,10 +19,11 @@ const router = Router();
 const now = () => new Date().toISOString();
 const ref = (pet) => `${pet.name} (#${pet.id})`;
 
-// A listing the visitor may see (hidden listings only exist for their owner).
+// A listing the visitor may see (hidden listings, and those of banned
+// members, only exist for their owner).
 async function findPet(req) {
   const pet = await store.get('pets', req.params.id);
-  if (!pet || !listings.visibleTo(pet, req.user?.id)) throw new HttpError(404, 'Pet not found');
+  if (!(await listings.canSee(pet, req.user?.id))) throw new HttpError(404, 'Pet not found');
   return pet;
 }
 
@@ -71,7 +72,7 @@ router.get('/', asyncHandler(async (req, res) => {
 
   const status = req.query.status === 'adopted' ? 'adopted' : 'available';
   const filters = { q: req.query.q, species: req.query.species, size: req.query.size, age: req.query.age, sex: req.query.sex, kids: req.query.kids };
-  const pets = applyFilters(await store.list('pets', { status, hiddenAt: null }), filters);
+  const pets = applyFilters(await listings.publicPets(status), filters);
   const used = Object.entries(filters).filter(([, v]) => v && v !== 'any');
   // ?silent=1: a live refresh of an open page, not a new search.
   if (used.length && !req.query.silent) await logActivity(req, 'pet_search', used.map(([k, v]) => `${k}=${v}`).join(', '));
@@ -99,10 +100,12 @@ router.get('/:id', asyncHandler(async (req, res) => {
   } else if (me) {
     const prefs = req.profile.preferences;
     if (prefs) out.match = rules.evaluatePet(rules.normalizePreferences(prefs), { ...pet, status: 'available' });
-    const [apps, reports] = await Promise.all([
+    const [apps, reports, ownerReports] = await Promise.all([
       store.list('applications', { userId: me, petId: pet.id }),
       store.list('reports', { petId: pet.id, reporterId: me }),
+      store.count('userReports', { targetId: pet.ownerId, reporterId: me, resolvedAt: null }),
     ]);
+    out.reportedOwner = ownerReports > 0;
     out.myApplication = apps.sort((a, b) => b.id - a.id)[0] || null;
     // Once approved, the adopter can contact the owner directly.
     if (out.myApplication?.status === 'approved') out.ownerContact = listings.contactCard(await store.get('users', pet.ownerId));
@@ -137,7 +140,7 @@ router.put('/:id', requireAuth, uploadPetPhoto, asyncHandler(async (req, res) =>
       throw new HttpError(400, `${existing.name} has been adopted, so this listing can no longer be edited.`);
     }
     await assertNoApprovedAdopter(existing);
-    const pet = await store.update('pets', existing.id, { status: 'available', updatedAt: now() });
+    const pet = await store.update('pets', existing.id, { status: 'available', adoptedAt: null, updatedAt: now() });
     await logActivity(req, 'pet_update', `${ref(pet)}: status adopted → available`);
     return res.json({ pet: listings.forViewer(pet, req.user.id) });
   }
@@ -151,7 +154,7 @@ router.put('/:id', requireAuth, uploadPetPhoto, asyncHandler(async (req, res) =>
 
   const replacePhoto = Boolean(req.file) || toBool(req.body.removePhoto);
   const pet = await withUploadedPhoto(req.file, (photo) => store.update('pets', existing.id, {
-    ...data, status, ...(replacePhoto ? { photo } : {}), updatedAt: now(),
+    ...data, status, ...(replacePhoto ? { photo } : {}), ...(status !== existing.status ? { adoptedAt: status === 'adopted' ? now() : null } : {}), updatedAt: now(),
   }));
   // Only delete the old photo once the new record is safely saved.
   if (replacePhoto && existing.photo) await removePhoto(existing.photo);
@@ -190,7 +193,7 @@ router.delete('/:id', requireAuth, asyncHandler(async (req, res) => {
 }));
 
 // Reporting a listing. Enough reports from different members hide it until
-// the site owner reviews it in the Supabase dashboard.
+// an admin reviews it on the admin Reports page.
 router.post('/:id/report', requireAuth, asyncHandler(async (req, res) => {
   const pet = await findPet(req);
   if (pet.ownerId === req.user.id) throw new HttpError(400, 'You cannot report your own listing');
@@ -202,7 +205,8 @@ router.post('/:id/report', requireAuth, asyncHandler(async (req, res) => {
   await store.insert('reports', { petId: pet.id, reporterId: req.user.id, reason, details: str(req.body.details, 500) || null, createdAt: now() });
   await logActivity(req, 'pet_report', `${ref(pet)}: ${reason}`);
 
-  const reports = await store.count('reports', { petId: pet.id });
+  // Reports an admin already reviewed (and restored the listing after) do not count again.
+  const reports = await store.count('reports', { petId: pet.id, resolvedAt: null });
   let hidden = Boolean(pet.hiddenAt);
   if (!hidden && reports >= config.listings.reportsToHide) {
     await store.update('pets', pet.id, { hiddenAt: now() });

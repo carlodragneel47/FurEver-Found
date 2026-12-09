@@ -10,7 +10,7 @@
   },
   "redirects": [
     { "source": "/dashboard", "destination": "/account/", "permanent": true },
-    { "source": "/admin.html", "destination": "/account/", "permanent": true }
+    { "source": "/admin.html", "destination": "/admin/", "permanent": true }
   ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/api" }
