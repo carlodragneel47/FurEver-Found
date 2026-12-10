@@ -56,15 +56,23 @@ function notifyOwner(req, pet, title, body) {
   return notify(req, [{ userId: pet.ownerId, type: 'listing_moderated', title, body, link: '/account/listings' }]);
 }
 
+// The longest reason an admin can give for removing a listing. With the pet's
+// name (80) and the words around it, the notification stays under the 500
+// characters its database column holds.
+const MAX_REASON = 300;
+
 // Removes a listing for good: the pet, its photo and every request for it
-// (ON DELETE CASCADE). Applicants still waiting are told it is gone.
-async function removeListing(req, pet) {
+// (ON DELETE CASCADE). The member who posted it is told the admin's reason,
+// and applicants still waiting are told it is gone. Resolves false when the
+// listing was already gone, so nobody is told twice.
+async function removeListing(req, pet, reason) {
   const waiting = await store.list('applications', { petId: pet.id, status: 'pending' });
-  await store.remove('pets', pet.id);
+  if (!(await store.remove('pets', pet.id))) return false;
   await removePhoto(pet.photo);
   await notify(req, waiting.map((a) => declined(a.userId, pet, `${pet.name}'s listing was removed because it broke the FurEver Found listing rules, so your request was closed.`)));
-  await notifyOwner(req, pet, `Your listing for ${pet.name} was removed`,
-    `The FurEver Found team removed ${pet.name}'s listing because members reported that it breaks the listing rules. Please read the rules before posting again.`);
+  await notifyOwner(req, pet, `Your post for ${pet.name} was deleted`,
+    `The FurEver Found team deleted your post for ${pet.name}. Reason: ${reason}${/[.!?]$/.test(reason) ? '' : '.'} Please read the rules before posting again.`);
+  return true;
 }
 
-module.exports = { banMember, unbanMember, resolveMemberReports, resolveListingReports, notifyOwner, removeListing };
+module.exports = { banMember, unbanMember, resolveMemberReports, resolveListingReports, notifyOwner, removeListing, MAX_REASON };

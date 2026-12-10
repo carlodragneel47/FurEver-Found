@@ -6,35 +6,57 @@ import { TEMPERAMENTS, cap } from '../../core/format.js';
 import { checkForm } from '../../core/validate.js';
 import { barangayPicker } from '../../core/barangay-picker.js';
 import { modal, toast, busy, errorBox } from '../../core/ui.js';
+import { adjustPhoto } from '../../core/photo-editor.js';
 
 const BOOL_FIELDS = ['needsYard', 'specialNeeds', 'vaccinated', 'dewormed', 'neutered'];
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;   // same limit as the server (config.uploads.maxBytes)
-const MAX_PHOTO_SIDE = 1600;               // pixels; plenty for a listing photo
-
-// Phone photos are often 5 to 12 MB. Large images are resized in the browser
-// before uploading, so they fit the limit and upload quickly. Animated GIFs and
-// anything the browser cannot draw are sent as they are.
-async function shrinkPhoto(file) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1.5 * 1024 * 1024) return file;
-  try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff';                 // transparent PNG areas become white, not black
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close?.();
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-    if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
-  } catch {
-    return file;
-  }
-}
 const opt = (pairs, current) => pairs.map(([v, t]) => `<option value="${v}" ${String(current) === v ? 'selected' : ''}>${t}</option>`).join('');
+
+// Photos the adjuster can open. It would turn a moving GIF into a still one,
+// so GIFs are posted as they are.
+const canAdjust = (photo) => Boolean(photo) && !/\.gif$/i.test(typeof photo === 'string' ? photo : photo.name);
+
+// The photo field: choose a photo, then move and resize it; Adjust opens the
+// same photo again. Returns { file }: the new photo to upload, or null.
+function wirePhoto(dlg, currentUrl) {
+  const state = { file: null };
+  let source = currentUrl || null; // what Adjust opens: the chosen file, or the posted photo
+  const input = $('#f-photo', dlg);
+  const pick = $('#f-photo-pick', dlg);
+  const adjust = $('#f-photo-adjust', dlg);
+
+  function use(file, from) {
+    state.file = file;
+    source = from;
+    $('#photo-preview', dlg).innerHTML = `<img src="${URL.createObjectURL(file)}" alt="">`;
+    $('span', pick).textContent = 'Change photo';
+    adjust.hidden = !canAdjust(from);
+    const remove = $('#f-remove', dlg);
+    if (remove) remove.checked = false; // a new photo, so nothing to remove
+  }
+  // Cancelling the adjuster keeps the photo as it was.
+  async function open(btn, from) {
+    await busy(btn, async () => {
+      try {
+        const file = await adjustPhoto(from, { kind: 'pet' });
+        if (file) use(file, from);
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  }
+
+  pick.addEventListener('click', () => input.click());
+  adjust.addEventListener('click', () => open(adjust, source));
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    input.value = ''; // so the same file can be chosen again
+    if (!file) return;
+    if (file.type !== 'image/gif') open(pick, file);
+    else if (file.size > MAX_PHOTO_BYTES) toast('This GIF is larger than 4 MB. Please choose a smaller one.', 'error');
+    else use(file, file);
+  });
+  return state;
+}
+
 const sw = (name, text, on) => `<label class="switch"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span class="track"></span>${text}</label>`;
 // A switch in a small card with an icon, a title and a hint (the health checks).
 const tile = (name, ic, title, hint, on) => `<label class="switch toggle-tile">
@@ -57,7 +79,7 @@ export function openPetForm(pet, onSaved, me = null) {
       <div class="form-grid">
         <div class="field full"><span class="label">Photo</span>
           <div class="photo-field"><div class="photo-preview" id="photo-preview">${d.photo ? `<img src="${esc(d.photo)}" alt="">` : icon('image', 'icon-lg')}</div>
-          <div class="stack-sm"><input type="file" id="f-photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"><span class="hint">A clear, recent photo gets more interest. JPG, PNG, WebP or GIF; large phone photos are resized automatically.</span>
+          <div class="stack-sm"><input type="file" id="f-photo" accept="image/jpeg,image/png,image/webp,image/gif" hidden><div class="row"><button type="button" class="btn btn-soft btn-sm" id="f-photo-pick">${icon('upload')}<span>${d.photo ? 'Change photo' : 'Choose a photo'}</span></button><button type="button" class="btn btn-soft btn-sm" id="f-photo-adjust" ${canAdjust(d.photo) ? '' : 'hidden'}>${icon('sliders-horizontal')}Adjust</button></div><span class="hint">A clear, recent photo gets more interest. JPG, PNG, WebP or GIF. You can move and resize it after choosing.</span>
           ${d.photo ? '<label class="check small"><input type="checkbox" id="f-remove">Remove current photo</label>' : ''}</div></div></div>
         <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" name="name" required maxlength="80" value="${esc(d.name || '')}"></div>
         <div class="field"><label for="f-breed">Breed <span class="faint">(optional)</span></label><input type="text" id="f-breed" name="breed" maxlength="80" placeholder="Aspin, Puspin, Shih Tzu mix" value="${esc(d.breed || '')}"></div>
@@ -111,10 +133,7 @@ export function openPetForm(pet, onSaved, me = null) {
 
   const form = $('#pet-form', dlg);
   barangayPicker($('#f-loc', dlg), { suffix: ', Santa Maria' }); // barangay and town only
-  $('#f-photo', dlg).addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file) $('#photo-preview', dlg).innerHTML = `<img src="${URL.createObjectURL(file)}" alt="">`;
-  });
+  const photo = wirePhoto(dlg, d.photo);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -137,13 +156,7 @@ export function openPetForm(pet, onSaved, me = null) {
     if ($('#f-remove', dlg)?.checked) fd.set('removePhoto', 'true');
     await busy($('#pet-save', dlg), async () => {
       try {
-        const file = $('#f-photo', dlg).files[0];
-        fd.delete('photo');
-        if (file) {
-          const photo = await shrinkPhoto(file);
-          if (photo.size > MAX_PHOTO_BYTES) throw new Error('This photo is larger than 4 MB. Please choose a smaller photo.');
-          fd.set('photo', photo, photo.name);
-        }
+        if (photo.file) fd.set('photo', photo.file, photo.file.name);
         const { pet: saved } = await api(pet ? '/pets/' + pet.id : '/pets', { method: pet ? 'PUT' : 'POST', form: fd });
         dlg.close();
         toast(pet ? `${saved.name} was updated` : `${saved.name} is now listed for adoption`);

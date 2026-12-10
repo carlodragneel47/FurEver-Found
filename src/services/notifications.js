@@ -4,6 +4,7 @@
 //   request_new            to the owner: someone wants to adopt one of their pets
 //   application_approved   to the applicant: the owner approved their request
 //   application_rejected   to the applicant: declined, or the pet found another home
+//   listing_moderated      to the owner: an admin hid or deleted one of their listings, and why
 //   message_new            new chat message (one per conversation until it is read;
 //                          see services/messages.js)
 //
@@ -16,7 +17,7 @@ const templates = require('./email-templates');
 
 function linkLabel(link) {
   if (link.startsWith('/account/messages')) return 'Open the conversation';
-  return { '/account/requests': 'Review the request', '/account/applications': 'Open My Applications' }[link] || 'Open FurEver Found';
+  return { '/account/requests': 'Review the request', '/account/applications': 'Open My Applications', '/account/listings': 'Open My Listings' }[link] || 'Open FurEver Found';
 }
 
 // The address of the site, for the links in emails.

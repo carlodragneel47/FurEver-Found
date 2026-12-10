@@ -13,6 +13,7 @@ const TYPES = {
   request_new: { ic: 'inbox', tone: '', toast: 'info' },
   application_approved: { ic: 'heart-handshake', tone: 'ico-success', toast: 'success' },
   application_rejected: { ic: 'circle-x', tone: 'ico-danger', toast: 'info' },
+  listing_moderated: { ic: 'triangle-alert', tone: 'ico-danger', toast: 'info' },
   // New chat messages have their own toast (layout.js), so not a second one here.
   message_new: { ic: 'message-circle', tone: '', toast: null },
 };

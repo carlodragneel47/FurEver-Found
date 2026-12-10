@@ -2,7 +2,8 @@
 //
 // Members: ban the member, or dismiss the reports when there is no problem.
 // Reports made from a chat can be read in context (View conversation).
-// Listings: show the listing again, hide it, remove it, or ban its owner.
+// Listings: show the listing again, hide it, delete it (with the reason sent
+// to its owner), or ban its owner.
 // Listings reported by three members are already hidden automatically.
 import { $, $$, esc } from '../../core/dom.js';
 import { api } from '../../core/api.js';
@@ -12,7 +13,7 @@ import { LABELS, fmtDate, timeAgo, plural } from '../../core/format.js';
 import { avatar, petThumb, statusBadge } from '../../core/components.js';
 import { toast, errorBox, emptyState, confirmDialog } from '../../core/ui.js';
 import { onLiveChange } from '../../core/live.js';
-import { banMember, unbanMember, bannedBadge, viewConversation, viewListing } from './shared.js';
+import { banMember, unbanMember, bannedBadge, viewConversation, viewListing, deleteListing } from './shared.js';
 
 const RESOLUTION = {
   banned: ['b-danger', 'Member banned'], dismissed: ['b-muted', 'Dismissed'],
@@ -84,10 +85,10 @@ function listingCard(g, i, status) {
   const { pet, owner } = g;
   const open = status === 'open';
   const actions = [
-    `<button type="button" class="btn btn-soft btn-sm" data-act="view" data-i="${i}">${icon('eye')}View listing</button>`,
+    `<button type="button" class="btn btn-soft btn-sm" data-act="view" data-i="${i}">${icon('eye')}View post</button>`,
     open || pet.hiddenAt ? `<button type="button" class="btn btn-success btn-sm" data-act="restore" data-i="${i}">${icon('undo-2')}${pet.hiddenAt ? 'Show again' : 'Keep listed'}</button>` : '',
     !pet.hiddenAt ? `<button type="button" class="btn btn-soft btn-sm" data-act="hide" data-i="${i}">${icon('eye-off')}Hide listing</button>` : '',
-    `<button type="button" class="btn btn-danger btn-sm" data-act="remove" data-i="${i}">${icon('trash-2')}Remove listing</button>`,
+    `<button type="button" class="btn btn-danger btn-sm" data-act="remove" data-i="${i}">${icon('trash-2')}Delete post</button>`,
     owner && !owner.bannedAt ? `<button type="button" class="btn btn-danger btn-sm" data-act="ban-owner" data-i="${i}">${icon('ban')}Ban owner</button>` : '',
   ].join('');
   return `<article class="card card-pad report-card">
@@ -122,7 +123,8 @@ async function memberAction(act, { member }) {
 }
 
 async function listingAction(act, { pet, owner }) {
-  if (act === 'view') { viewListing(pet, owner); return false; }
+  if (act === 'view') return viewListing(pet.id);
+  if (act === 'remove') return deleteListing(pet);
   if (act === 'ban-owner') return banMember(owner);
   if (act === 'restore') {
     const ok = await confirmDialog({ title: `Keep ${pet.name}'s listing?`, text: 'The listing is shown to members again and its reports are dismissed.', confirmLabel: pet.hiddenAt ? 'Show again' : 'Keep listed', tone: 'success', ic: 'undo-2' });
@@ -131,10 +133,6 @@ async function listingAction(act, { pet, owner }) {
   if (act === 'hide') {
     const ok = await confirmDialog({ title: `Hide ${pet.name}'s listing?`, text: 'Only the member who posted it will still see it. They are notified and can edit or remove it.', confirmLabel: 'Hide listing', tone: 'danger', ic: 'eye-off' });
     return ok && run(`/admin/listings/${pet.id}/hide`, 'POST', `${pet.name}'s listing is hidden`);
-  }
-  if (act === 'remove') {
-    const ok = await confirmDialog({ title: `Remove ${pet.name}'s listing?`, text: 'The listing, its photo and every adoption request for it are deleted, and the member who posted it is notified. This cannot be undone.', confirmLabel: 'Remove listing', tone: 'danger', ic: 'trash-2' });
-    return ok && run(`/admin/listings/${pet.id}`, 'DELETE', `${pet.name}'s listing was removed`);
   }
   return false;
 }

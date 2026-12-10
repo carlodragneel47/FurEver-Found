@@ -1,9 +1,9 @@
-// Pieces shared by the admin Reports and Members pages: banning and
-// unbanning a member, and reading a reported conversation or listing.
+// Pieces shared by the admin pages: banning and unbanning a member, reading a
+// reported conversation, and viewing or deleting a post.
 import { $, esc } from '../../core/dom.js';
 import { api } from '../../core/api.js';
 import { icon } from '../../core/icons.js';
-import { LABELS, ageLabel, fmtDate, fmtDateTime } from '../../core/format.js';
+import { LABELS, ageLabel, cap, fmtDate, fmtDateTime, plural } from '../../core/format.js';
 import { avatar, petMedia, statusBadge } from '../../core/components.js';
 import { toast, busy, errorBox, alertBox, modal, confirmDialog } from '../../core/ui.js';
 
@@ -73,19 +73,95 @@ export async function viewConversation(applicationId, reportedId) {
   } catch (err) { $('.dlg-body', dlg).innerHTML = errorBox(err); }
 }
 
-// Every detail of a reported listing.
-export function viewListing(pet, owner) {
-  modal({
-    title: pet.name,
-    body: `<div class="admin-listing">
-      <div class="admin-listing-photo">${petMedia(pet, { eager: true })}</div>
-      <div class="stack-sm">
-        <div class="row">${statusBadge(pet.status)}${pet.hiddenAt ? `<span class="badge b-danger">${icon('eye-off')}Hidden</span>` : ''}</div>
-        <p class="small" style="margin:0">${esc(LABELS.species[pet.species])}${pet.breed ? ` · ${esc(pet.breed)}` : ''} · ${esc(LABELS.sex[pet.sex])} · ${esc(ageLabel(pet.ageMonths))} · ${esc(LABELS.size[pet.size])}</p>
-        <p class="small muted" style="margin:0">${icon('map-pin')} ${esc(pet.location)} · Posted ${esc(fmtDate(pet.createdAt))}</p>
-        ${owner ? `<p class="small" style="margin:0">Posted by <b>${esc(owner.name)}</b> (${esc(owner.email)}${owner.phone ? `, ${esc(owner.phone)}` : ''})</p>` : ''}
-        ${pet.description ? `<p style="margin:8px 0 0;white-space:pre-line">${esc(pet.description)}</p>` : '<p class="muted small">No description.</p>'}
-      </div>
-    </div>`,
+// Everything a post says, so the admin can check it, with a button to delete
+// it. Resolves true when the post was deleted.
+export function viewListing(petId) {
+  return new Promise((resolve) => {
+    let deleted = false;
+    const dlg = modal({
+      title: 'View post',
+      body: '<div class="spinner" role="status" aria-label="Loading"></div>',
+      foot: `<button type="button" class="btn btn-soft" data-close>Close</button><button type="button" class="btn btn-danger" id="view-delete" disabled>${icon('trash-2')}Delete post</button>`,
+    });
+    dlg.addEventListener('close', () => resolve(deleted));
+    api(`/admin/listings/${petId}`).then((data) => {
+      $('.dlg-head h3', dlg).textContent = data.pet.name;
+      $('.dlg-body', dlg).innerHTML = listingDetails(data);
+      const btn = $('#view-delete', dlg);
+      btn.disabled = false;
+      btn.addEventListener('click', async () => {
+        if (await deleteListing(data.pet)) { deleted = true; dlg.close(); }
+      });
+    }).catch((err) => { $('.dlg-body', dlg).innerHTML = errorBox(err); });
+  });
+}
+
+function listingDetails({ pet, owner, openReports, requests }) {
+  const yesNo = (v) => (v ? 'Yes' : 'No');
+  const facts = [
+    ['Species', LABELS.species[pet.species]], ['Breed', pet.breed || 'Not stated'],
+    ['Sex', LABELS.sex[pet.sex]], ['Age', ageLabel(pet.ageMonths)],
+    ['Size', LABELS.size[pet.size]], ['Color', pet.color || 'Not stated'],
+    ['Energy', LABELS.energy[pet.energy]], ['Training', LABELS.training[pet.training]],
+    ['Good with kids', LABELS.yesNo[pet.goodWithKids]], ['Good with dogs', LABELS.yesNo[pet.goodWithDogs]],
+    ['Good with cats', LABELS.yesNo[pet.goodWithCats]], ['Health', LABELS.healthStatus[pet.healthStatus]],
+    ['Vaccinated', yesNo(pet.vaccinated)], ['Dewormed', yesNo(pet.dewormed)], ['Neutered', yesNo(pet.neutered)],
+    ['Special needs', pet.specialNeeds ? pet.specialNeedsNotes || 'Yes' : 'None'],
+  ];
+  return `<div class="admin-listing">
+    <div class="admin-listing-photo">${petMedia(pet, { eager: true })}</div>
+    <div class="stack-sm admin-listing-text">
+      <div class="row">${statusBadge(pet.status)}${pet.hiddenAt ? `<span class="badge b-danger">${icon('eye-off')}Hidden</span>` : ''}${openReports ? `<span class="badge b-warn">${icon('flag')}${plural(openReports, 'report')} waiting</span>` : ''}</div>
+      <p class="small" style="margin:0">Posted by ${owner ? `<b>${esc(owner.name)}</b> ${bannedBadge(owner)}<br><span class="muted">${esc(owner.email)}${owner.phone ? ` · ${esc(owner.phone)}` : ''}</span>` : 'a deleted account'}</p>
+      <p class="small muted" style="margin:0">Posted ${esc(fmtDate(pet.createdAt))}${pet.adoptedAt ? ` · Adopted ${esc(fmtDate(pet.adoptedAt))}` : ''} · ${esc(pet.location)}<br>${plural(pet.views, 'view')} · ${plural(requests, 'adoption request')}</p>
+      <h4>Description</h4>
+      ${pet.description ? `<p class="admin-listing-desc">${esc(pet.description)}</p>` : '<p class="muted small" style="margin:0">No description.</p>'}
+    </div>
+  </div>
+  <dl class="admin-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  ${pet.temperament.length ? `<div class="tags">${pet.temperament.map((t) => `<span class="tag">${esc(cap(t))}</span>`).join('')}</div>` : ''}`;
+}
+
+// The usual reasons for deleting a post. The last one needs the details.
+const DELETE_REASONS = ['Spam or repeated post', 'Offensive or inappropriate content', 'Not a pet for adoption', 'Asking for money or selling the pet', 'Fake or misleading post', 'Signs of neglect or mistreatment', 'Other'];
+
+// Asks for the reason, then deletes the post. The member who posted it gets
+// the reason. Resolves true once the post is deleted.
+export function deleteListing(pet) {
+  return new Promise((resolve) => {
+    let done = false;
+    const adopted = pet.status === 'adopted'
+      ? ` ${esc(pet.name)} was adopted, so the record of that adoption is deleted too and the adoption figures go down.` : '';
+    const dlg = modal({
+      title: `Delete ${pet.name}'s post?`,
+      size: 'sm',
+      body: `<form id="delete-form" class="stack" novalidate>
+        <div id="delete-error"></div>
+        ${alertBox('warn', `The post, its photo, and every adoption request and chat about it are deleted.${adopted} <b>This cannot be undone.</b>`, 'triangle-alert')}
+        <div class="field"><label for="delete-reason">Reason</label><select id="delete-reason" name="reason" required><option value="">Choose a reason</option>${DELETE_REASONS.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
+        <div class="field"><label for="delete-details">Details <span class="muted" id="delete-optional">(optional)</span></label><textarea id="delete-details" name="details" maxlength="240" placeholder="For example: the same dog was posted five times"></textarea><span class="hint">The reason and details are sent to the member who posted this, under their bell and by email if they have emails turned on.</span></div>
+      </form>`,
+      foot: `<button type="button" class="btn btn-soft" data-close>Cancel</button><button type="submit" form="delete-form" class="btn btn-danger" id="delete-submit">${icon('trash-2')}Delete post</button>`,
+    });
+    dlg.addEventListener('close', () => resolve(done));
+    const form = $('#delete-form', dlg);
+    const { reason, details } = form.elements;
+    const fail = (err, field) => { $('#delete-error', dlg).innerHTML = errorBox(err); field?.focus(); };
+    reason.addEventListener('change', () => { $('#delete-error', dlg).innerHTML = ''; $('#delete-optional', dlg).hidden = reason.value === 'Other'; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const more = details.value.trim();
+      if (!reason.value) { fail(new Error('Please choose the reason.'), reason); return; }
+      if (reason.value === 'Other' && more.length < 3) { fail(new Error('Please write the reason in Details.'), details); return; }
+      const text = reason.value === 'Other' ? more : more ? `${reason.value}. ${more}` : reason.value;
+      await busy($('#delete-submit', dlg), async () => {
+        try {
+          await api(`/admin/listings/${pet.id}/remove`, { method: 'POST', body: { reason: text } });
+          done = true;
+          dlg.close();
+          toast(`${pet.name}'s post was deleted and the member was told why`);
+        } catch (err) { fail(err); }
+      });
+    });
   });
 }

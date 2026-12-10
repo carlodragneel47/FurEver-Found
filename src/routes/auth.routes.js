@@ -155,8 +155,9 @@ router.put('/tour', requireAuth, asyncHandler(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Profile picture. The browser crops and shrinks it to a small square before
-// sending it (public/js/pages/profile.js); the server checks the type and size.
+// Profile picture. The member adjusts and confirms it in the browser, which
+// sends a small square (public/js/core/photo-editor.js); the server checks the
+// type and size.
 router.put('/avatar', requireAuth, uploadAvatar, asyncHandler(async (req, res) => {
   if (!req.file) throw new HttpError(400, 'Please choose a photo');
   const old = req.profile.avatar;

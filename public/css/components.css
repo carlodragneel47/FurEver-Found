@@ -32,6 +32,7 @@
 .ico-sm .icon { width: 16px; height: 16px; }
 
 /* ------------------------------------------------------------- buttons */
+.btn[hidden] { display: none; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px; white-space: nowrap;
   min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; cursor: pointer;
@@ -96,6 +97,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--primary); width: 1
 .input-wrap > .input-action { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
 .input-wrap > .input-action:hover { color: var(--primary); background: var(--surface); }
 .input-wrap.has-action > input { padding-right: 52px; }
+/* Microsoft Edge adds its own eye to password fields; ours is already there. */
+input::-ms-reveal, input::-ms-clear { display: none; }
 
 /* Barangay picker (core/barangay-picker.js): a list under a location field. */
 .combo .input-action .icon { transition: transform .2s; }
@@ -358,6 +361,41 @@ th.num, td.num { text-align: right; }
 .pet-card .card-loc .icon { width: 14px; height: 14px; flex: none; }
 .tag-mine { background: var(--butter); color: var(--primary-ink); box-shadow: none; }
 .badge .icon { width: 13px; height: 13px; }
+
+/* ------------------------------------------------------------- photo adjuster
+   (public/js/core/photo-editor.js) A square frame the photo is moved and
+   resized in; the frame on top shows what is kept. */
+.photo-editor, .photo-confirm { display: flex; flex-direction: column; gap: 14px; }
+.photo-editor[hidden], [data-confirm-host][hidden] { display: none; }
+.photo-dialog [data-msg]:not(:empty) { margin-bottom: 14px; }
+.photo-stage { position: relative; width: min(100%, 46vh); min-width: 220px; aspect-ratio: 1; margin: 0 auto; border-radius: 22px; overflow: hidden; background: var(--surface-2); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.photo-stage.dragging { cursor: grabbing; }
+.photo-stage:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.photo-stage canvas { display: block; width: 100%; height: 100%; }
+.photo-frame { position: absolute; inset: 0; pointer-events: none; }
+/* Pets: the dashed lines mark the 4:3 part that Browse Pets cards show. */
+.photo-stage-pet .photo-frame { inset: 12.5% 0; border: dashed rgba(255, 255, 255, .9); border-width: 2px 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .65)); }
+/* Profile photos: the corners that are rounded off are dimmed. */
+.photo-stage-avatar .photo-frame { border-radius: 29%; box-shadow: 0 0 0 200px rgba(54, 51, 43, .5); }
+.photo-hint { margin: 0; text-align: center; }
+.photo-zoom { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.photo-zoom .icon { flex: none; width: 16px; height: 16px; }
+.photo-zoom .icon-lg { width: 24px; height: 24px; }
+.photo-zoom input { flex: 1; min-width: 0; height: 32px; accent-color: var(--primary); cursor: pointer; }
+.photo-fit { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 420px) { .photo-fit .btn { flex: 1; padding: 0 12px; } }
+.photo-previews { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.photo-previews canvas { width: 120px; height: 90px; flex: none; border-radius: 12px; box-shadow: var(--neu-sm); }
+.photo-confirm { align-items: center; text-align: center; }
+.photo-confirm p { margin: 0; }
+.photo-compare { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.photo-compare figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.photo-compare figcaption { font-size: .82rem; color: var(--muted); }
+.avatar-photo { width: 124px; height: 124px; border-radius: 36px; font-size: 2.4rem; }
+.photo-arrow { color: var(--faint); margin-bottom: 28px; }
+.photo-small { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line); text-align: left; }
+.photo-small > span:last-child { display: flex; flex-direction: column; }
+@media (max-width: 420px) { .avatar-photo { width: 100px; height: 100px; border-radius: 29px; } .photo-compare { gap: 12px; } }
 
 /* ------------------------------------------------------------- danger zone */
 .danger-zone { border: 1px solid var(--danger-soft); }

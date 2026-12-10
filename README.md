@@ -178,7 +178,7 @@ under **Authentication → Users**.
 |---|---|---|
 | Guest | Public website: Home, Adopt a Pet, Find a Match, How It Works, Rehome a Pet, Log in, Sign up (then Confirm email), Reset password | Website pages only. `/account/` sends them to Log in |
 | Member | **Dashboard** (`/account/`): Dashboard; *Adopt*: Browse Pets, Find a Match, My Applications; *Rehome*: My Listings, Adoption Requests; How Matching Works; Profile and Security | The dashboard only |
-| Admin | **Admin dashboard** (`/admin/`): Dashboard (pets posted and adopted, with averages, per day, week, month or year, for any date range), Reports (reported members and listings), Members (search, ban and unban) | The admin dashboard only. Members who open `/admin/` are sent to their own dashboard |
+| Admin | **Admin dashboard** (`/admin/`): Dashboard (pets posted and adopted, with averages, per day, week, month or year, for any date range, with the pets listed below, where each post can be viewed or deleted), Reports (reported members and listings), Members (search, ban and unban) | The admin dashboard only. Members who open `/admin/` are sent to their own dashboard |
 
 After logging in, or confirming their email after signing up, members go straight to the dashboard and stay there. Opening a
 website address while logged in redirects on the server, before any page is sent: `/pets` goes
@@ -199,7 +199,8 @@ match questionnaire) through small HTML pieces in `views/partials`, inserted wit
 | Approve or decline a request | Only the member who posted the pet. Approving marks the pet adopted, declines the other waiting requests, and shares both members' contact details |
 | Report a listing | Any member except the owner, once per listing. **3 reports from different members hide the listing** (only its owner still sees it) until an admin reviews it |
 | Report a member | Any member, from the ⋮ menu of a conversation or the "Posted by" card of a pet's profile: rude or abusive messages, scams, spam, posts unrelated to pet adoption, fake accounts. One open report per member they report |
-| Review reports | Admins only. For a member: ban them or dismiss the reports (and read the reported conversation). For a listing: show it again, hide it, remove it, or ban its owner |
+| Review reports | Admins only. For a member: ban them or dismiss the reports (and read the reported conversation). For a listing: show it again, hide it, delete it, or ban its owner |
+| View and delete any post | Admins only, from the pets listed on the admin dashboard or from Reports. A reason is required, and it is sent to the member who posted it (under the bell, and by email if their notification emails are on). Deleting also removes the pet's photo, adoption requests and chats |
 | Ban and unban | Admins only, with a reason. A banned member is logged out, cannot log in (they see the reason), their listings are hidden from everyone, and their waiting adoption requests are closed. Unbanning lets them back in and shows their listings again |
 | See contact details | The owner sees the applicant's mobile number and address from the application; emails are shared only after approval. Visitors see the owner as first name and initial. |
 
@@ -220,6 +221,9 @@ Hidden listings stay in the database. Admins review them on the admin **Reports*
 - **Storage**: photos uploaded in **Post a pet** go to the `pet-photos` bucket
   ([src/services/photos.js](src/services/photos.js)), and are deleted with their listing or account.
   The sample photos stay in `public/img/pets`.
+  Before uploading, members move and resize the photo in the browser
+  ([public/js/core/photo-editor.js](public/js/core/photo-editor.js)); a profile photo also has a
+  confirm step that shows the current and the new photo.
 
 ## Features, mapped to the Statement of the Problem
 

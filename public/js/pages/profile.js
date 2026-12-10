@@ -5,14 +5,18 @@ import { initPortal, updateAccount } from '../core/layout.js';
 import { avatar } from '../core/components.js';
 import { icon } from '../core/icons.js';
 import { fmtDate } from '../core/format.js';
-import { toast, busy, errorBox, modal } from '../core/ui.js';
+import { toast, busy, errorBox, modal, confirmDialog } from '../core/ui.js';
+import { adjustPhoto } from '../core/photo-editor.js';
 import { wirePersonFields, checkForm } from '../core/validate.js';
 import { wirePasswordToggles } from './auth-shared.js';
 
 const me = await initPortal({ active: 'profile', title: 'Profile and Security', subtitle: 'Manage your personal details, password and account' });
+// The member as last saved (the photo adjuster shows their name and photo).
+let account = me;
 if (me) setup(me);
 
 function header(user) {
+  account = user;
   $('#profile-head').innerHTML = `${avatar(user.name, 'avatar-xl', user.avatar)}
     <div>
       <h3>${esc(user.name)}</h3><p class="card-sub">Member since ${esc(fmtDate(user.createdAt))}</p>
@@ -25,21 +29,8 @@ function header(user) {
   updateAccount(user);
 }
 
-// Profile picture: cropped to the centre square and shrunk in the browser, so
-// a large phone photo uploads quickly and every page stays light.
-async function squarePhoto(file, size = 400) {
-  let img;
-  try { img = await createImageBitmap(file); } catch { throw new Error('That file could not be opened as a picture. Please choose a JPG, PNG or WebP photo.'); }
-  const side = Math.min(img.width, img.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = Math.min(size, side);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff'; // transparent PNGs get a white background
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
-}
-
+// Profile photo: the member chooses a file, adjusts it, and confirms it before
+// it is uploaded (core/photo-editor.js).
 function wireAvatar() {
   const input = document.createElement('input');
   input.type = 'file';
@@ -51,21 +42,25 @@ function wireAvatar() {
     const file = input.files[0];
     input.value = '';
     if (!file) return;
-    await busy($('[data-avatar-pick]'), async () => {
-      try {
-        const form = new FormData();
-        form.append('avatar', await squarePhoto(file), 'avatar.jpg');
-        header((await api('/auth/avatar', { method: 'PUT', form })).user);
-        toast('Your profile picture was updated');
-      } catch (err) { toast(err.message || 'Could not upload the photo. Please try again.', 'error'); }
-    });
+    try {
+      await adjustPhoto(file, {
+        kind: 'avatar', name: account.name, current: account.avatar,
+        onSave: async (photo) => {
+          const form = new FormData();
+          form.append('avatar', photo, photo.name);
+          header((await api('/auth/avatar', { method: 'PUT', form })).user);
+          toast('Your profile picture was updated');
+        },
+      });
+    } catch (err) { toast(err.message, 'error'); } // not a picture
   });
 
   $('#profile-head').addEventListener('click', async (e) => {
     if (e.target.closest('[data-avatar-pick]')) input.click();
     const remove = e.target.closest('[data-avatar-remove]');
     if (remove) {
-      await busy(remove, async () => {
+      const ok = await confirmDialog({ title: 'Remove your profile photo?', text: 'Your initials are shown instead. You can upload a photo again at any time.', confirmLabel: 'Remove photo', tone: 'danger', ic: 'trash-2' });
+      if (ok) await busy(remove, async () => {
         try {
           header((await api('/auth/avatar', { method: 'DELETE' })).user);
           toast('Your profile picture was removed');
@@ -148,10 +143,11 @@ function openDeleteAccount() {
     body: `<form id="del-form" class="stack" novalidate>
       <div id="del-err"></div>
       <p class="small muted" style="margin:0">Your listings, the requests for them, your applications and your saved answers will be permanently deleted.</p>
-      <div class="field"><label for="del-pw">Enter your password to confirm</label><input type="password" id="del-pw" name="password" required autocomplete="current-password"></div>
+      <div class="field"><label for="del-pw">Enter your password to confirm</label><div class="input-wrap has-action"><svg class="icon"><use href="/img/icons.svg#i-lock"></use></svg><input type="password" id="del-pw" name="password" required autocomplete="current-password"><button type="button" class="input-action" data-toggle-pw aria-label="Show password" aria-controls="del-pw"><svg class="icon"><use href="/img/icons.svg#i-eye"></use></svg></button></div></div>
     </form>`,
     foot: `<button type="button" class="btn btn-soft" data-close>Keep my account</button><button type="submit" form="del-form" class="btn btn-danger" id="del-go">Delete permanently</button>`,
   });
+  wirePasswordToggles(dlg);
   const form = $('#del-form', dlg);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

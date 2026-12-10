@@ -141,6 +141,16 @@ test('pages are assembled from the shared partials', async () => {
   assert.ok((await guest('/rules')).data.includes('href="/match"'), 'website rules page links to the website match page');
 });
 
+test('every password field has a show password button', async () => {
+  await logIn(owner, OWNER);
+  for (const [c, path, fields] of [[guest, '/login', 1], [guest, '/register', 1], [guest, '/reset-password', 2], [owner, '/account/profile', 3]]) {
+    const { data } = await c(path);
+    const ids = [...data.matchAll(/<input type="password" id="([\w-]+)"/g)].map((m) => m[1]);
+    assert.equal(ids.length, fields, path);
+    for (const id of ids) assert.match(data, new RegExp(`data-toggle-pw[^>]*aria-controls="${id}"`), `${path} #${id}`);
+  }
+});
+
 test('public API: stats, rules, available pets', async () => {
   const stats = await guest('/api/stats');
   assert.equal(stats.status, 200);
@@ -719,6 +729,46 @@ test('members report members; admins ban and unban them', async () => {
   assert.equal((await adminC(`/api/admin/members/${ownerId}/unban`, { method: 'PUT' })).status, 200);
   await logIn(owner, OWNER);
   assert.equal((await guest(`/api/pets/${pet.id}`)).status, 200);
+});
+
+test('admins view any post and delete it; the owner is told the reason', async () => {
+  const post = async (name) => {
+    const out = (await owner('/api/pets', { method: 'POST', form: petForm({ ...PET, name: `${name} ${TAG}`, description: `Buy now ${TAG}` }) })).data.pet;
+    created.petIds.push(out.id);
+    return out;
+  };
+  const spam = await post('Spam');
+  const waiting = await r1('/api/applications', { method: 'POST', json: { ...APPLY, petId: spam.id } });
+  assert.equal(waiting.status, 201);
+
+  const view = await adminC(`/api/admin/listings/${spam.id}`);
+  assert.equal(view.status, 200);
+  assert.equal(view.data.pet.description, `Buy now ${TAG}`);
+  assert.equal(view.data.owner.email, OWNER.email);
+  assert.equal(view.data.requests, 1);
+  assert.equal((await owner(`/api/admin/listings/${spam.id}`)).status, 404, 'members cannot use the admin API');
+
+  const remove = (c, id, reason) => c(`/api/admin/listings/${id}/remove`, { method: 'POST', json: { reason } });
+  assert.equal((await remove(owner, spam.id, 'Mine')).status, 404);
+  assert.equal((await remove(adminC, spam.id, ' ')).status, 400, 'a reason is required');
+  assert.ok(await store.get('pets', spam.id), 'so the post is still there');
+
+  assert.equal((await remove(adminC, spam.id, 'Spam or repeated post')).status, 200);
+  assert.equal(await store.get('pets', spam.id), null);
+  assert.equal((await remove(adminC, spam.id, 'Spam or repeated post')).status, 404, 'already gone');
+  const told = (await owner('/api/notifications')).data.notifications.filter((n) => n.title === `Your post for ${spam.name} was deleted`);
+  assert.equal(told.length, 1, 'told once');
+  assert.match(told[0].body, /Reason: Spam or repeated post\./);
+  const email = mailsTo(OWNER.email).find((m) => m.subject === told[0].title);
+  assert.match(email.text, /Reason: Spam or repeated post\./, 'and by email');
+  assert.ok((await r1('/api/notifications')).data.notifications.some((n) => n.title.includes(spam.name)), 'the waiting applicant is told too');
+
+  // The longest name and reason still fit in the notification.
+  const long = await post('L'.repeat(80 - TAG.length - 1));
+  assert.equal(long.name.length, 80);
+  assert.equal((await remove(adminC, long.id, 'x'.repeat(400))).status, 200);
+  const last = (await owner('/api/notifications')).data.notifications[0];
+  assert.ok(last.title.includes(long.name) && last.body.includes('x'.repeat(300)) && last.body.endsWith('posting again.'));
 });
 
 // ------------------------------------------------------------------ profile and security

@@ -8,7 +8,8 @@
 //   POST   /reports/members/:id/dismiss the reports about a member were not a problem
 //   POST   /listings/:id/restore        show a reported or hidden listing again
 //   POST   /listings/:id/hide           hide a listing from everyone but its owner
-//   DELETE /listings/:id                remove a listing for good
+//   GET    /listings/:id                one post in full, to review it
+//   POST   /listings/:id/remove { reason }  delete a post for good; its owner is told the reason
 //   GET    /members?q&status            every member (status: all | reported | banned)
 //   PUT    /members/:id/ban { reason }  ban a member
 //   PUT    /members/:id/unban           lift the ban
@@ -42,6 +43,15 @@ const petCard = (p) => (p ? {
   location: p.location, description: p.description, photo: p.photo, status: p.status,
   hiddenAt: p.hiddenAt || null, createdAt: p.createdAt, adoptedAt: p.adoptedAt || null,
 } : null);
+
+// Everything the post says, for reviewing it (View post).
+const fullPet = (p) => ({
+  ...petCard(p),
+  color: p.color, energy: p.energy, temperament: p.temperament || [], training: p.training,
+  goodWithKids: p.goodWithKids, goodWithDogs: p.goodWithDogs, goodWithCats: p.goodWithCats,
+  healthStatus: p.healthStatus, vaccinated: p.vaccinated, dewormed: p.dewormed, neutered: p.neutered,
+  specialNeeds: p.specialNeeds, specialNeedsNotes: p.specialNeedsNotes, views: p.views || 0,
+});
 
 // An ISO time from the query, or the fallback when it is missing or invalid.
 function parseTime(value, fallback) {
@@ -188,10 +198,22 @@ router.post('/listings/:id/hide', asyncHandler(async (req, res) => {
   res.json({ resolved: n });
 }));
 
-router.delete('/listings/:id', asyncHandler(async (req, res) => {
+router.get('/listings/:id', asyncHandler(async (req, res) => {
   const pet = await findListing(req);
-  await moderation.removeListing(req, pet);
-  await logActivity(req, 'listing_remove', `${pet.name} (#${pet.id}) removed by an admin`);
+  const [owner, openReports, requests] = await Promise.all([
+    store.get('users', pet.ownerId),
+    store.count('reports', { petId: pet.id, resolvedAt: null }),
+    store.count('applications', { petId: pet.id }),
+  ]);
+  res.json({ pet: fullPet(pet), owner: person(owner), openReports, requests });
+}));
+
+router.post('/listings/:id/remove', asyncHandler(async (req, res) => {
+  const pet = await findListing(req);
+  const reason = str(req.body.reason, moderation.MAX_REASON);
+  if (reason.length < 3) throw new HttpError(400, 'Please give the reason for deleting this post (it is sent to the member who posted it)');
+  if (!(await moderation.removeListing(req, pet, reason))) throw new HttpError(404, 'This listing no longer exists');
+  await logActivity(req, 'listing_remove', `${pet.name} (#${pet.id}) removed by an admin: ${reason}`);
   res.json({ ok: true });
 }));
 
